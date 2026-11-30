@@ -66,7 +66,21 @@ class FakeCheckoutRepository implements CheckoutRepositoryInterface
 
     public function transaction(Closure $callback): mixed
     {
-        return $callback();
+        $before = clone $this->db;
+        [$carts, $lines] = [$this->cartStore->carts, $this->cartStore->lines];
+
+        try {
+            return $callback();
+        } catch (\Throwable $e) {
+            // rolled back: no order, line, charge or payment is left behind, and the cart is as it was
+            foreach (['orders', 'items', 'charges', 'payments', 'couponUsages'] as $table) {
+                $this->db->{$table} = $before->{$table};
+            }
+
+            [$this->cartStore->carts, $this->cartStore->lines] = [$carts, $lines];
+
+            throw $e;
+        }
     }
 
     public function address(int $userId, int $addressId): ?Address

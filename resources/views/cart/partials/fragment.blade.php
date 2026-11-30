@@ -75,11 +75,14 @@
 
             <div class="space-y-3 text-xs">
                 <div class="flex justify-between text-gray-600"><span>Subtotal ({{ $count }} items)</span><span class="font-bold text-gray-900">@rupee2($cart['total'])</span></div>
-                <div class="flex justify-between text-gray-600"><span>Delivery Charges</span><span class="font-bold text-emerald-600 uppercase">Free</span></div>
+                <x-free-delivery-row :bill="$cart" label="Delivery Charges" free="Free" pending="Worked out at checkout" />
                 @foreach ($cart['charges'] as $ch)
-                    <div class="flex justify-between {{ $ch['is_discount'] ? 'text-emerald-600 font-bold' : 'text-gray-600' }}"><span>{{ $ch['label'] }}</span><span>{{ $ch['is_discount'] ? '−' : '' }}@rupee2(abs($ch['amount']))</span></div>
+                    <div class="flex justify-between {{ $ch['is_discount'] ? 'text-emerald-600 font-bold' : 'text-gray-600' }}"><span>{{ $ch['label'] }}{{ $ch['type'] === \App\Helpers\DeliveryCharge::TYPE ? ' (estimate)' : '' }}</span><span>{{ $ch['is_discount'] ? '−' : '' }}@rupee2(abs($ch['amount']))</span></div>
                 @endforeach
                 <div class="border-t pt-3 flex justify-between text-base font-extrabold text-gray-900"><span>Total Amount</span><span class="text-brand-600">@rupee2($cart['total_with_delivery'])</span></div>
+                @isset($cart['delivery_by_address'])
+                    <p class="text-[11px] text-gray-500 leading-relaxed">{{ $cart['delivery_by_address'] === 'worked_out' ? 'Delivery is an estimate for your default address. Another address at checkout can change it.' : 'Delivery depends on your address and is worked out at checkout.' }}</p>
+                @endisset
             </div>
 
             <a href="{{ route('checkout', $isNormal ? [] : ['type' => '30_min']) }}" class="w-full bg-gradient-to-r from-brand-500 to-brand-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i>Proceed to Checkout</a>

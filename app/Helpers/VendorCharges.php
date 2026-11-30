@@ -30,7 +30,7 @@ class VendorCharges
         'default_return_days' => 7,
     ];
 
-    /** Settings key holding the Taksh charge price bands (JSON), set in taksh-admin. */
+    /** business_settings key holding the Taksh charge price bands (JSON). */
     public const BANDS_KEY = 'taksh_charge_bands';
 
     /** Bands used until admin saves their own: under ₹200 -> ₹20, ₹200 and above -> ₹59. */
@@ -39,25 +39,34 @@ class VendorCharges
         ['from' => 200, 'to' => null, 'charge' => 59],
     ];
 
+    /** Nothing in a band (from, to or charge) may be bigger than this. */
+    public const MAX_AMOUNT = 10000000;
+
     /** Bands read once per request. */
     private static ?array $bands = null;
 
-    /**
-     * The Taksh charge for one selling price, from the price band it falls in.
-     * Same rule as taksh-admin's VendorCharges::takshChargeFor().
-     */
+    /** The Taksh charge for one selling price, from the price band it falls in; ₹0 outside every band. */
     public static function takshChargeFor(float $sellingPrice): float
     {
-        foreach (self::takshBands() as $band) {
-            if ($band['to'] === null || $sellingPrice < $band['to']) {
-                return (float) $band['charge'];
+        return self::chargeIn(self::takshBands(), $sellingPrice);
+    }
+
+    /**
+     * The charge of the row a value falls in, 0 outside every row. A row covers
+     * from (included) up to to (not included); an empty to has no limit.
+     */
+    public static function chargeIn(array $rows, float $value): float
+    {
+        foreach ($rows as $row) {
+            if ($value >= (float) $row['from'] && ($row['to'] === null || $value < (float) $row['to'])) {
+                return (float) $row['charge'];
             }
         }
 
         return 0;
     }
 
-    /** The price bands admin set, lowest first; DEFAULT_BANDS when none are saved. */
+    /** The price bands, lowest first. Falls back to DEFAULT_BANDS when nothing valid is saved. */
     public static function takshBands(): array
     {
         if (self::$bands !== null) {
@@ -66,7 +75,81 @@ class VendorCharges
 
         $saved = json_decode((string) app(SettingRepositoryInterface::class)->value(self::BANDS_KEY), true);
 
-        return self::$bands = is_array($saved) && $saved !== [] && end($saved)['to'] === null ? $saved : self::DEFAULT_BANDS;
+        return self::$bands = is_array($saved) && self::bandsError($saved) === null ? $saved : self::DEFAULT_BANDS;
+    }
+
+    /** Posted or saved rows as numbers with 2 decimals, lowest first. An empty "to" becomes null. */
+    public static function cleanBands(array $rows): array
+    {
+        $number = fn ($value) => is_numeric($value) ? round((float) $value, 2) : $value;
+
+        $clean = array_map(function ($row) use ($number) {
+            $row = is_array($row) ? $row : [];
+            $to = $row['to'] ?? null;
+
+            return [
+                'from' => $number($row['from'] ?? null),
+                'to' => $to === '' ? null : $number($to),
+                'charge' => $number($row['charge'] ?? null),
+            ];
+        }, array_values($rows));
+
+        usort($clean, fn ($a, $b) => (float) $a['from'] <=> (float) $b['from']);
+
+        return $clean;
+    }
+
+    /**
+     * Why a list of rows can't be used, or null when it is fine. Gaps are allowed;
+     * overlaps, "to" not above "from", negative amounts and an open end before the
+     * last row are not. $unit is ₹ for prices and km for distances.
+     */
+    public static function bandsError(array $rows, string $unit = '₹'): ?string
+    {
+        if ($rows === []) {
+            return 'Add at least one row.';
+        }
+
+        $rows = self::cleanBands($rows);
+        $valid = fn ($value) => is_numeric($value) && $value >= 0 && $value <= self::MAX_AMOUNT;
+        $end = 0.0;
+
+        foreach ($rows as $i => $row) {
+            if (! $valid($row['from'])) {
+                return 'Row '.($i + 1).': "from" must be 0 or more.';
+            }
+
+            $name = 'Row from '.self::amountText($row['from'], $unit).': ';
+
+            if (! $valid($row['charge'])) {
+                return $name.'the charge must be ₹0 or more.';
+            }
+            if ($row['from'] < $end) {
+                return $name.'overlaps the row before it, which ends at '.self::amountText($end, $unit).'.';
+            }
+            if ($row['to'] === null) {
+                if ($i < count($rows) - 1) {
+                    return $name.'only the last row can have no upper limit.';
+                }
+
+                return null;
+            }
+            if (! $valid($row['to']) || $row['to'] <= $row['from']) {
+                return $name.'"to" must be more than "from".';
+            }
+
+            $end = $row['to'];
+        }
+
+        return null;
+    }
+
+    /** ₹1,200 or 2.5 km. */
+    private static function amountText($value, string $unit = '₹'): string
+    {
+        $number = rtrim(rtrim(number_format((float) $value, 2), '0'), '.');
+
+        return $unit === '₹' ? '₹'.$number : $number.' '.$unit;
     }
 
     /** SQL CASE giving the band charge for a selling price SQL expression (for price filters in queries). */
@@ -75,12 +158,12 @@ class VendorCharges
         $sql = '(CASE';
 
         foreach (self::takshBands() as $band) {
-            $sql .= $band['to'] === null
-                ? ' ELSE '.(float) $band['charge']
-                : ' WHEN '.$sellingSql.' < '.(float) $band['to'].' THEN '.(float) $band['charge'];
+            $sql .= ' WHEN '.$sellingSql.' >= '.(float) $band['from']
+                .($band['to'] === null ? '' : ' AND '.$sellingSql.' < '.(float) $band['to'])
+                .' THEN '.(float) $band['charge'];
         }
 
-        return $sql.' END)';
+        return $sql.' ELSE 0 END)';
     }
 
     /** One rate, falling back to the value we ship with. */

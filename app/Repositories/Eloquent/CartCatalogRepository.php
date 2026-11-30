@@ -38,6 +38,11 @@ class CartCatalogRepository implements CartCatalogRepositoryInterface
         return Vendor::whereIn('id', $vendorIds)->pluck('shop_name', 'id');
     }
 
+    public function vendors(array $vendorIds): Collection
+    {
+        return Vendor::whereIn('id', $vendorIds)->get(['id', 'shop_latitude', 'shop_longitude', 'pickup_latitude', 'pickup_longitude']);
+    }
+
     public function deliveryType(string $code): ?DeliveryType
     {
         return DeliveryType::where('code', $code)->first();

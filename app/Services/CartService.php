@@ -31,6 +31,7 @@ class CartService
         private readonly CouponService $coupons,
         private readonly GuestCartSession $guest,
         private readonly \App\Services\Quick\QuickAvailability $quick,
+        private readonly DeliveryBillService $delivery,
     ) {}
 
     // ---------------------------------------------------------------- add (D2)
@@ -289,15 +290,18 @@ class CartService
 
         $type = DeliveryBucket::given($deliveryType) ? $this->catalog->deliveryType($deliveryType) : null;
 
-        return CartResource::make((object) [
+        $bill = CartResource::make((object) [
             'items' => $rows,
             'total' => round($total, 2),
-            // delivery is paid for by the Taksh charge in each product price, so it is shown as free rather than added again
+            // delivery is paid for by the Taksh charge in each product price, so it is shown as free rather than added again;
+            // the km-wise charge, when admin switches it on, is a bill line of its own
             'delivery' => $type ? ['code' => $type->code, 'estimated_minutes' => $type->estimated_minutes, 'price' => 0] : null,
             'charges' => $charges,
             'coupon' => $coupon,
             'total_with_delivery' => round($total + $fees, 2),
         ])->resolve();
+
+        return $this->delivery->forDefaultAddress($bill, $cart->user_id, DeliveryBucket::isQuick($deliveryType));
     }
 
     /**

@@ -81,7 +81,7 @@
                 @foreach ($o['charges'] ?? [] as $c)
                     <div class="flex justify-between {{ $c['is_discount'] ? 'text-emerald-600 font-bold' : 'text-gray-600' }}"><span>{{ $c['label'] }}</span><span>{{ $c['is_discount'] ? '−' : '' }}@rupee2(abs($c['amount']))</span></div>
                 @endforeach
-                <div class="flex justify-between text-gray-600"><span>Delivery</span><span class="text-emerald-600 font-bold">FREE</span></div>
+                <x-free-delivery-row :bill="$o" label="Delivery" free="FREE" />
                 <div class="flex justify-between font-extrabold text-sm text-gray-900 border-t pt-2"><span>Total</span><span class="text-brand-600">@rupee2($o['grand_total'])</span></div>
                 @foreach ($o['refunds'] ?? [] as $r)<div class="flex justify-between text-sky-700 font-bold"><span>Refund ({{ $pretty($r['status']) }})</span><span>@rupee2($r['amount'])</span></div>@endforeach
             </div>

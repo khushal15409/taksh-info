@@ -191,6 +191,14 @@ class FakeCartCatalogRepository implements CartCatalogRepositoryInterface
         return collect($this->names);
     }
 
+    /** @var array<int, \App\Models\Vendor> */
+    public array $vendorRows = [];
+
+    public function vendors(array $vendorIds): Collection
+    {
+        return collect($this->vendorRows)->only($vendorIds)->values();
+    }
+
     public function deliveryType(string $code): ?DeliveryType
     {
         return isset($this->types[$code]) ? (new DeliveryType)->forceFill(['code' => $code, 'estimated_minutes' => $this->types[$code]]) : null;

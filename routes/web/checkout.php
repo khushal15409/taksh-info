@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutPageController::class, 'show'])->name('checkout');
     Route::post('/checkout', [CheckoutPageController::class, 'place'])->middleware('throttle:20,1')->name('checkout.place');
+    Route::post('/checkout/bill', [CheckoutPageController::class, 'bill'])->middleware('throttle:60,1')->name('checkout.bill');
     Route::get('/order/placed', [OrderPlacedPageController::class, 'show'])->middleware('urlkey:order,order')->name('order.placed');
     Route::get('/order/pay', [OrderPayPageController::class, 'show'])->middleware('urlkey:order,order_id')->name('order.pay');
 });

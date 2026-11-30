@@ -2,7 +2,11 @@
 
 namespace Tests\Unit;
 
+use App\Repositories\Eloquent\CatalogRepository;
 use App\Services\PricingService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use ReflectionMethod;
 use Tests\HomeTestCase;
 use Tests\Support\Make;
 
@@ -53,6 +57,29 @@ class PricingServiceTest extends HomeTestCase
         $this->assertSame(130.0, $pricing->finalPrice(Make::product(1), Make::variant(['price' => 100])));
         $this->assertSame(529.0, $pricing->finalPrice(Make::product(1), Make::variant(['price' => 499])));
         $this->assertSame(550.0, $pricing->finalPrice(Make::product(1), Make::variant(['price' => 500])));
+    }
+
+    public function test_the_price_filter_and_the_shown_price_agree_below_between_and_beyond_the_bands(): void
+    {
+        $this->useTakshBands([
+            ['from' => 50, 'to' => 100, 'charge' => 10.5],
+            ['from' => 200, 'to' => 500, 'charge' => 30],
+        ]);
+        Schema::create('products', fn ($t) => [$t->id(), $t->decimal('taksh_charge')->nullable()]);
+        Schema::create('product_variants', fn ($t) => [$t->id(), $t->integer('product_id'), $t->decimal('price'), $t->decimal('sale_price')->nullable()]);
+        $sql = (new ReflectionMethod(CatalogRepository::class, 'payablePriceSql'))->invoke(app(CatalogRepository::class));
+
+        // selling price => what is added: 0 below the first band, in the gap and from the end of the last one
+        $cases = [[49.99, 0], [50, 10.5], [99.99, 10.5], [100, 0], [199.99, 0], [200, 30], [499.99, 30], [500, 0], [9999, 0]];
+        foreach ($cases as $i => [$selling, $charge]) {
+            $id = $i + 1;
+            DB::table('products')->insert(['id' => $id, 'taksh_charge' => null]);
+            DB::table('product_variants')->insert(['id' => $id, 'product_id' => $id, 'price' => 99999, 'sale_price' => $selling]);
+
+            $shown = app(PricingService::class)->calculateCheckoutPrice(Make::product($id), Make::variant(['price' => 99999, 'sale_price' => $selling]))['final_sell_price'];
+            $this->assertSame(round($selling + $charge, 2), $shown);
+            $this->assertEqualsWithDelta($shown, DB::table('product_variants')->where('id', $id)->selectRaw("$sql as payable")->value('payable'), 0.001);
+        }
     }
 
     public function test_a_sale_price_passed_in_wins_and_discount_percent_is_rounded(): void
