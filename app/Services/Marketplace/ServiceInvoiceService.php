@@ -8,7 +8,6 @@ use App\Models\ServiceMarketplaceBooking as Booking;
 use App\Models\User;
 use App\Repositories\Contracts\CourierBookingRepositoryInterface;
 use App\Repositories\Contracts\ServiceBookingRepositoryInterface;
-use App\Repositories\Contracts\SettingRepositoryInterface;
 
 /**
  * The customer's invoice for a PAID service booking. Every figure is read from the booking itself, nothing is recomputed or
@@ -20,7 +19,6 @@ class ServiceInvoiceService
     public function __construct(
         private readonly ServiceBookingRepositoryInterface $bookings,
         private readonly CourierBookingRepositoryInterface $couriers,
-        private readonly SettingRepositoryInterface $settings,
     ) {}
 
     /** @return array<string, mixed> the data the invoice view prints */
@@ -28,7 +26,7 @@ class ServiceInvoiceService
     {
         $booking = $this->bookings->findForUser($user->id, $ref) ?? throw new ServiceProblemException('Booking not found.', 404);
         if ($booking->payment_status !== 'paid') {
-            throw new ServiceProblemException('Invoice is available once the payment is completed.', 422);
+            throw new ServiceProblemException('The bill is available once the payment is completed.', 422);
         }
 
         return $this->data($booking, $user);
@@ -39,7 +37,7 @@ class ServiceInvoiceService
     {
         $booking = $this->couriers->detailForUser($user->id, $id) ?? throw new ServiceProblemException('Courier booking not found', 404);
         if (($booking->payment_status ?? null) !== 'paid') {
-            throw new ServiceProblemException('Invoice is available once the payment is completed.', 422);
+            throw new ServiceProblemException('The bill is available once the payment is completed.', 422);
         }
 
         return $this->courierData($booking);
@@ -62,7 +60,9 @@ class ServiceInvoiceService
         $grams = rtrim(rtrim(number_format((float) $booking->chargeable_weight_grams, 3, '.', ''), '0'), '.');
 
         return $this->base([
-            'title' => 'Courier Booking Invoice',
+            'title' => 'Courier Booking Bill',
+            'provided_by' => $booking->deliveryPartner?->name ?? $booking->courier_name ?? '',
+            'provided_by_label' => 'Courier partner',
             'invoice_no' => 'INV-'.strtoupper($booking->booking_number),
             'booking_number' => $booking->booking_number,
             'service_name' => 'Courier Booking',
@@ -96,7 +96,9 @@ class ServiceInvoiceService
         $name = $booking->service->name ?? 'Service';
 
         return $this->base([
-            'title' => 'Service Booking Invoice',
+            'title' => 'Service Booking Bill',
+            'provided_by' => $booking->provider?->business_name ?: ($booking->provider?->name ?? ''),
+            'provided_by_label' => 'Service provider',
             'invoice_no' => 'INV-'.strtoupper($booking->booking_number),
             'booking_number' => $booking->booking_number,
             'service_name' => $name,
@@ -119,14 +121,9 @@ class ServiceInvoiceService
         ]);
     }
 
-    /** The company block every invoice carries (Taksh's own details from the shared settings). */
+    /** Taksh is only the platform, so its own name, address and GSTIN are not on the bill. */
     public function base(array $data): array
     {
-        return $data + [
-            'company_name' => $this->settings->value('company_legal_name') ?: 'Taksh All In One',
-            'company_gstin' => (string) $this->settings->value('company_gstin'),
-            'company_address' => (string) $this->settings->value('company_address'),
-            'logo_src' => asset('assets/img/logo.png'),
-        ];
+        return $data + ['provided_by' => '', 'provided_by_label' => ''];
     }
 }

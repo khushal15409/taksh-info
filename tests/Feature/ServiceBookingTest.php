@@ -256,7 +256,7 @@ class ServiceBookingTest extends OrderTestCase
         $unpaid = $this->booking('pending');
         $paid = $this->booking('paid');
 
-        $this->actingAs($this->customer(5))->getJson("/service/book/{$unpaid->id}/invoice")->assertStatus(422)->assertJsonPath('message', 'Invoice is available once the payment is completed.');
+        $this->actingAs($this->customer(5))->getJson("/service/book/{$unpaid->id}/invoice")->assertStatus(422)->assertJsonPath('message', 'The bill is available once the payment is completed.');
         $this->actingAs($this->customer(5))->get("/service/book/{$paid->booking_number}/invoice")->assertOk()->assertSee('INV-'.$paid->booking_number)->assertSee('500.00');
 
         $this->app['auth']->forgetGuards();

@@ -58,7 +58,7 @@
             </ul>
 
             <div class="flex gap-3 pt-2">
-                @if ($paid || ($p['status'] ?? null) === 'paid')<a href="{{ route('service.invoice', $b['id']) }}" target="_blank" rel="noopener" class="flex-1 text-center border border-brand-500 text-brand-600 font-bold py-2.5 rounded-xl">Invoice</a>@endif
+                @if ($paid || ($p['status'] ?? null) === 'paid')<a href="{{ route('service.invoice', $b['id']) }}" target="_blank" rel="noopener" class="flex-1 text-center border border-brand-500 text-brand-600 font-bold py-2.5 rounded-xl">Bill</a>@endif
                 @if ($b['can_cancel'])<button type="button" data-modal-open="cancel-booking" class="flex-1 bg-red-50 text-red-600 font-bold py-2.5 rounded-xl">Cancel booking</button>@endif
             </div>
         </div>

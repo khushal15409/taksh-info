@@ -180,7 +180,7 @@ class OrdersTest extends OrderTestCase
 
         $res = $this->actingAs($this->user())->get('/orders/ORDABC12345/invoice?part=tax')->assertOk();
         $this->assertSame('application/pdf', $res->headers->get('Content-Type'));
-        $this->assertStringContainsString('invoice-ORDABC12345.pdf', $res->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('order-bill-ORDABC12345.pdf', $res->headers->get('Content-Disposition'));
         $this->assertSame('%PDF-1.4 fake', $res->getContent());
         \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://admin.test/api/site/orders/ORDABC12345/invoice')
             && $r['part'] === 'tax' && (int) $r['user_id'] === 5 && ($r->header('X-Site-Key')[0] ?? '') !== '');   // the shared secret rides along (kept in business_settings, falls back to the .env one)
