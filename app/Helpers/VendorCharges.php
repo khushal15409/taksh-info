@@ -39,6 +39,10 @@ class VendorCharges
         ['from' => 200, 'to' => null, 'charge' => 59],
     ];
 
+    /** How a Taksh charge band charges: a fixed ₹ amount or a % of the selling price. */
+    public const TYPE_FIXED = 'fixed';
+    public const TYPE_PERCENT = 'percent';
+
     /** Nothing in a band (from, to or charge) may be bigger than this. */
     public const MAX_AMOUNT = 10000000;
 
@@ -54,16 +58,25 @@ class VendorCharges
     /**
      * The charge of the row a value falls in, 0 outside every row. A row covers
      * from (included) up to to (not included); an empty to has no limit.
+     * A row with type "percent" charges that % of the value instead of a fixed ₹.
      */
     public static function chargeIn(array $rows, float $value): float
     {
         foreach ($rows as $row) {
             if ($value >= (float) $row['from'] && ($row['to'] === null || $value < (float) $row['to'])) {
-                return (float) $row['charge'];
+                return self::isPercent($row)
+                    ? round($value * (float) $row['charge'] / 100, 2)
+                    : (float) $row['charge'];
             }
         }
 
         return 0;
+    }
+
+    /** True when a band charges a % of the selling price rather than a fixed ₹. */
+    public static function isPercent(array $row): bool
+    {
+        return ($row['type'] ?? self::TYPE_FIXED) === self::TYPE_PERCENT;
     }
 
     /** The price bands, lowest first. Falls back to DEFAULT_BANDS when nothing valid is saved. */
@@ -87,11 +100,17 @@ class VendorCharges
             $row = is_array($row) ? $row : [];
             $to = $row['to'] ?? null;
 
-            return [
+            $clean = [
                 'from' => $number($row['from'] ?? null),
                 'to' => $to === '' ? null : $number($to),
                 'charge' => $number($row['charge'] ?? null),
             ];
+            // Only Taksh charge bands carry a type; delivery rows stay as they are.
+            if (array_key_exists('type', $row)) {
+                $clean['type'] = self::isPercent($row) ? self::TYPE_PERCENT : self::TYPE_FIXED;
+            }
+
+            return $clean;
         }, array_values($rows));
 
         usort($clean, fn ($a, $b) => (float) $a['from'] <=> (float) $b['from']);
@@ -123,6 +142,9 @@ class VendorCharges
 
             if (! $valid($row['charge'])) {
                 return $name.'the charge must be ₹0 or more.';
+            }
+            if (self::isPercent($row) && $row['charge'] > 100) {
+                return $name.'a % charge can\'t be more than 100%.';
             }
             if ($row['from'] < $end) {
                 return $name.'overlaps the row before it, which ends at '.self::amountText($end, $unit).'.';
@@ -160,7 +182,9 @@ class VendorCharges
         foreach (self::takshBands() as $band) {
             $sql .= ' WHEN '.$sellingSql.' >= '.(float) $band['from']
                 .($band['to'] === null ? '' : ' AND '.$sellingSql.' < '.(float) $band['to'])
-                .' THEN '.(float) $band['charge'];
+                .' THEN '.(self::isPercent($band)
+                    ? 'ROUND('.$sellingSql.' * '.(float) $band['charge'].' / 100, 2)'
+                    : (float) $band['charge']);
         }
 
         return $sql.' ELSE 0 END)';
