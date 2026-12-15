@@ -30,6 +30,29 @@ ready(() => {
         toggle.dataset.open = open ? "1" : "";
     });
 
+    // delivery is charged by distance: picking another address asks the server for that address's bill. Until it answers the order cannot
+    // be confirmed; when it cannot answer, the page is loaded again on that address. Only the last pick counts.
+    const confirmBtn = qs("#place-order"), locked = confirmBtn.disabled;
+    let pick = 0;
+    const refreshBill = async () => {
+        const bill = qs("#checkout-bill"), chosen = form.querySelector("[name=address_id]:checked");
+        if (!chosen || !bill.dataset.billUrl) return;
+        const mine = ++pick;
+        confirmBtn.disabled = true;
+        bill.setAttribute("aria-busy", "true");
+        bill.classList.add("opacity-50");
+        try {
+            const res = await fetch(bill.dataset.billUrl, { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "text/html" } });
+            const next = new DOMParser().parseFromString(await res.text(), "text/html").querySelector("#checkout-bill");
+            if (mine !== pick) return;
+            if (!res.ok || !next) throw new Error("unexpected answer");
+            bill.replaceWith(next);
+            confirmBtn.disabled = locked;
+        } catch (err) {
+            if (mine === pick) back(chosen.value);
+        }
+    };
+
     // keep the highlighted card in step with the chosen radio
     form.addEventListener("change", e => {
         if (e.target.name !== "address_id" && e.target.name !== "payment_method") return;
@@ -42,6 +65,7 @@ ready(() => {
             list.prepend(e.target.closest("label"));
             collapse();
         }
+        if (e.target.name === "address_id") refreshBill();
     });
 
     // adding / editing an address reloads the page on the address that was just worked on
@@ -54,5 +78,8 @@ ready(() => {
         }
         if (edit) { e.preventDefault(); const a = JSON.parse(edit.dataset.addressEdit); Addresses.openForm(a, () => back(a.id)); }
     });
+    // a browser that kept the customer's own pick over a refresh: bring the bill in step with it
+    const kept = form.querySelector("[name=address_id]:checked");
+    if (kept && kept.value !== qs("#checkout-bill").dataset.address) refreshBill();
     refreshIcons();
 });

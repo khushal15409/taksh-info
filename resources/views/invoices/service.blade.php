@@ -36,10 +36,8 @@ table { width: 100%; border-collapse: collapse; }
 <table class="head">
     <tr>
         <td>
-            @if ($logo_src)<img src="{{ $logo_src }}" style="height:38px;margin-bottom:4px;"><br>@endif
-            <span class="brand">{{ $company_name }}</span><br>
-            @if ($company_address)<span class="muted">{{ $company_address }}</span><br>@endif
-            @if ($company_gstin)<span class="muted">GSTIN: {{ $company_gstin }}</span>@endif
+            <span class="brand">{{ $provided_by ?: $service_name }}</span><br>
+            <span class="muted">{{ $provided_by_label }}</span>
         </td>
         <td class="title">{{ $title }}<br>
             <span class="muted" style="font-size:10px;font-weight:normal;">{{ $invoice_no }}</span>
@@ -60,9 +58,9 @@ table { width: 100%; border-collapse: collapse; }
         </td>
         <td class="r">
             <div class="box">
-                <h4>Invoice details</h4>
+                <h4>Bill details</h4>
                 <table style="width:100%;">
-                    <tr><td class="muted" style="border:0;padding:1px 0;">Invoice date</td><td class="r-align" style="border:0;padding:1px 0;">{{ $invoice_date }}</td></tr>
+                    <tr><td class="muted" style="border:0;padding:1px 0;">Bill date</td><td class="r-align" style="border:0;padding:1px 0;">{{ $invoice_date }}</td></tr>
                     <tr><td class="muted" style="border:0;padding:1px 0;">Booking no.</td><td class="r-align" style="border:0;padding:1px 0;">{{ $booking_number }}</td></tr>
                     <tr><td class="muted" style="border:0;padding:1px 0;">Booked on</td><td class="r-align" style="border:0;padding:1px 0;">{{ $booked_on }}</td></tr>
                     <tr><td class="muted" style="border:0;padding:1px 0;">Payment</td><td class="r-align" style="border:0;padding:1px 0;"><span class="badge">{{ strtoupper($payment_status) }}</span></td></tr>
@@ -93,7 +91,8 @@ table { width: 100%; border-collapse: collapse; }
     @if ($paid_at)<tr><td class="k">Paid at</td><td>{{ $paid_at }}</td></tr>@endif
 </table>
 
-<div class="foot">This is a computer generated invoice and does not require a signature.</div>
+<div class="foot">This is a computer generated bill and does not require a signature.<br>
+    <span style="font-size:8px;">Issued on behalf of the {{ $provided_by_label ? strtolower($provided_by_label) : 'provider' }}. Taksh is only the platform and is not the provider.</span></div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">document.getElementById('print-btn').addEventListener('click', function () { window.print(); });</script>
 </body>
 </html>

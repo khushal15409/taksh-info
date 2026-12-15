@@ -79,6 +79,6 @@ class InvoiceService
             throw new \RuntimeException($response->successful() ? 'admin-not-pdf' : 'admin-'.($status >= 500 ? '5xx' : $status));
         }
 
-        return ['body' => $response->body(), 'filename' => 'invoice-'.preg_replace('/[^A-Za-z0-9_-]/', '', $orderNumber).'.pdf'];
+        return ['body' => $response->body(), 'filename' => 'order-bill-'.preg_replace('/[^A-Za-z0-9_-]/', '', $orderNumber).'.pdf'];
     }
 }
