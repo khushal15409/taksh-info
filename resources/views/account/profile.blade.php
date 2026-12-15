@@ -18,6 +18,12 @@
                     @include('account.partials.addresses')
                 @elseif ($tab === 'orders')
                     @include('account.partials.orders')
+                @elseif ($tab === 'coupons')
+                    @include('account.partials.coupons')
+                @elseif ($tab === 'refer')
+                    @include('account.partials.refer')
+                @elseif ($tab === 'delete')
+                    @include('account.partials.delete')
                 @else
                     @include('account.partials.returns')
                 @endif

@@ -11,7 +11,7 @@
 @if ($guest)
     <x-empty-state emoji="🔐" title="Login to track your orders" text="Please log in with your mobile number to see this page." cta-label="Login with OTP" :cta-href="route('login', ['next' => request()->getRequestUri()])" />
 @elseif (! $order)
-    <x-empty-state emoji="📦" title="Order not found" text="We could not find that order in your account." cta-label="My Orders" :cta-href="route('profile', ['tab' => 'orders'])" />
+    <x-empty-state emoji="📦" title="Order not found" text="We could not find that order in your account." cta-label="My Orders" :cta-href="route('orders')" />
 @else
     @php
         $o = $order;
@@ -27,13 +27,13 @@
     <div class="max-w-4xl mx-auto bg-white p-6 lg:p-8 rounded-3xl border border-orange-100 shadow-sm space-y-6">
         <div class="flex flex-wrap items-center justify-between border-b pb-6 border-gray-100 gap-4">
             <div>
-                <a href="{{ route('profile', ['tab' => 'orders']) }}" class="text-xs font-bold text-gray-500 hover:text-brand-600">← My Orders</a>
+                <a href="{{ route('orders') }}" class="text-xs font-bold text-gray-500 hover:text-brand-600">← My Orders</a>
                 <div class="mt-2"><x-status-badge :status="$o['order_status']" class="!text-[11px] !px-2.5 !py-1" /></div>
                 <h1 class="text-2xl font-extrabold text-gray-900 mt-2">Order #{{ $o['order_number'] }}</h1>
                 <p class="text-xs text-gray-400">Placed on {{ \Illuminate\Support\Carbon::parse($o['created_at'])->format('j M Y, h:i A') }}@if ($o['payment_status']) • {{ $pretty($o['payment_method']) }} • {{ $pretty($o['payment_status']) }}@endif @if ($o['estimated_delivery_time']) • Expected {{ \Illuminate\Support\Carbon::parse($o['estimated_delivery_time'])->format('j M, h:i A') }}@endif</p>
             </div>
             <div class="no-print flex flex-wrap gap-2">
-                <a href="{{ route('orders.invoice', $o['order_number']) }}" class="border border-emerald-600 text-emerald-700 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-emerald-50"><i data-lucide="download" class="w-4 h-4"></i>Download Invoice</a>
+                <a href="{{ route('orders.invoice', $o['order_number']) }}" class="border border-emerald-600 text-emerald-700 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 hover:bg-emerald-50"><i data-lucide="download" class="w-4 h-4"></i>Download Order Bill</a>
                 @if ($canCancel)<button type="button" data-modal-open="cancel-order" class="border border-red-300 text-red-600 hover:bg-red-50 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i data-lucide="x-circle" class="w-4 h-4"></i>Cancel Order</button>@endif
                 @if ($canReturn)<a href="{{ route('returns', ['id' => $o['id']]) }}" class="border border-brand-500 text-brand-600 hover:bg-orange-50 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2"><i data-lucide="undo-2" class="w-4 h-4"></i>Return Items</a>@endif
                 @if ($payable)<a href="{{ route('order.pay', ['order_id' => $o['id']]) }}" class="bg-brand-500 hover:bg-brand-600 text-white font-bold px-4 py-2 rounded-xl text-xs">Pay now</a>@endif
@@ -81,7 +81,7 @@
                 @foreach ($o['charges'] ?? [] as $c)
                     <div class="flex justify-between {{ $c['is_discount'] ? 'text-emerald-600 font-bold' : 'text-gray-600' }}"><span>{{ $c['label'] }}</span><span>{{ $c['is_discount'] ? '−' : '' }}@rupee2(abs($c['amount']))</span></div>
                 @endforeach
-                <div class="flex justify-between text-gray-600"><span>Delivery</span><span class="text-emerald-600 font-bold">FREE</span></div>
+                <x-free-delivery-row :bill="$o" label="Delivery" free="FREE" />
                 <div class="flex justify-between font-extrabold text-sm text-gray-900 border-t pt-2"><span>Total</span><span class="text-brand-600">@rupee2($o['grand_total'])</span></div>
                 @foreach ($o['refunds'] ?? [] as $r)<div class="flex justify-between text-sky-700 font-bold"><span>Refund ({{ $pretty($r['status']) }})</span><span>@rupee2($r['amount'])</span></div>@endforeach
             </div>

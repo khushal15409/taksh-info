@@ -53,6 +53,12 @@ class Product extends Model
         return $this->hasMany(ProductSectionMapping::class);
     }
 
+    /** The product group (its Quick and Standard versions share one); a product with no other version is its own group. */
+    public function groupKey(): int
+    {
+        return (int) ($this->product_group_id ?: $this->id);
+    }
+
     /** Primary image, else the first one. */
     public function getImageAttribute(): ?string
     {

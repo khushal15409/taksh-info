@@ -83,6 +83,20 @@ class ShopService
         }
     }
 
+    /** @param int[] $ids @return list<array> cards of the approved shops among $ids, in that order (a home section's picked shops) */
+    public function byIds(array $ids): array
+    {
+        try {
+            $vendors = collect($ids)->unique()->map(fn ($id) => $this->shops->find((int) $id))->filter()->values()->all();
+
+            return $this->cards($vendors);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
+    }
+
     /** @return array<string, mixed>|null null when there is no such (approved) shop */
     public function detail(int $id): ?array
     {

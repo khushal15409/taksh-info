@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 /** The order list's address bar: ?status= &mode= &from= &to= &page= - anything unusable is ignored, never an error page. */
 final class OrderFilters
 {
-    public const STATUSES = ['pending', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
+    public const STATUSES = ['pending', 'ready_for_dispatch', 'confirmed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'];
 
     public function __construct(
         public readonly string $status = '',
@@ -22,11 +22,14 @@ final class OrderFilters
         $status = $request->query('status');
         $mode = $request->query('mode');
 
+        // the app's Orders tab picks one day (?date=): that is from = to = that day
+        $day = $date($request->query('date'));
+
         return new self(
             in_array($status, self::STATUSES, true) ? $status : '',
             in_array($mode, ['standard', 'quick'], true) ? $mode : '',
-            $date($request->query('from')),
-            $date($request->query('to')),
+            $day ?: $date($request->query('from')),
+            $day ?: $date($request->query('to')),
         );
     }
 

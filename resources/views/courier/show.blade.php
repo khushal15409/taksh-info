@@ -62,7 +62,7 @@
 
             <div class="flex flex-wrap gap-3 pt-2">
                 @if ($b['awb_code'] && ! $cancelled)<form method="POST" action="{{ route('services.courier.track', $b['id']) }}" data-lock class="flex-1">@csrf<button class="w-full border border-blue-500 text-blue-600 font-bold py-2.5 rounded-xl disabled:opacity-60">Refresh tracking</button></form>@endif
-                @if ($paid)<a href="{{ route('service.courier.invoice', $b['id']) }}" target="_blank" rel="noopener" class="flex-1 text-center border border-brand-500 text-brand-600 font-bold py-2.5 rounded-xl">Invoice</a>@endif
+                @if ($paid)<a href="{{ route('service.courier.invoice', $b['id']) }}" target="_blank" rel="noopener" class="flex-1 text-center border border-brand-500 text-brand-600 font-bold py-2.5 rounded-xl">Bill</a>@endif
                 @if ($b['can_cancel'])<button type="button" data-modal-open="cancel-courier" class="flex-1 bg-red-50 text-red-600 font-bold py-2.5 rounded-xl">Cancel</button>@endif
             </div>
         </div>

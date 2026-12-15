@@ -24,7 +24,7 @@ class InvoiceController extends Controller
             // not a bare "503 Service Unavailable" page: back to where the customer was, with a message (and a code to quote to support)
             session()->flash(\App\Http\Controllers\Web\WebController::FLASH_KEY, [
                 'type' => 'error',
-                'message' => 'The invoice is not available right now. Please try again in a minute. (code: '.$e->getMessage().')',
+                'message' => 'The order bill is not available right now. Please try again in a minute. (code: '.$e->getMessage().')',
             ]);
 
             return redirect()->to(url()->previous(route('tracking', ['id' => $orderNumber])));

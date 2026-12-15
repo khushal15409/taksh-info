@@ -3,7 +3,7 @@
 @php
     $tones = [
         'success' => ['delivered', 'completed', 'paid', 'success', 'processed', 'refunded', 'approved', 'captured'],
-        'info' => ['confirmed', 'provider_assigned', 'shipped', 'in_transit', 'out_for_delivery', 'processing', 'picked_up', 'pickup_requested', 'awb_assigned', 'order_created', 'authorized'],
+        'info' => ['confirmed', 'ready_for_dispatch', 'provider_assigned', 'shipped', 'in_transit', 'out_for_delivery', 'processing', 'picked_up', 'pickup_requested', 'awb_assigned', 'order_created', 'authorized'],
         'purple' => ['provider_accepted', 'in_progress'],
         'warn' => ['pending', 'initiated', 'pending_payment', 'provider_rejected', 'partially_refunded', 'open'],
         'danger' => ['cancelled', 'failed', 'rejected', 'returned', 'exception', 'rto_initiated', 'rto_in_transit', 'rto_delivered'],

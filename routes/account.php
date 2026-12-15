@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Route;
 
 // Signed-in customer's wishlist and addresses - same payloads as the Taksh API.
 Route::middleware('auth')->group(function () {
+    // My Coupons and Refer & Earn (GET /coupons/mine, GET /referral in the app).
+    Route::get('coupons/mine', [\App\Http\Controllers\Ajax\Account\MyAccountExtrasController::class, 'coupons'])->name('coupons.mine');
+    Route::get('referral', [\App\Http\Controllers\Ajax\Account\MyAccountExtrasController::class, 'referral'])->name('referral.show');
+
     Route::prefix('wishlist')->name('wishlist.')->group(function () {
         Route::get('items', [WishlistController::class, 'index'])->name('index');
         Route::post('add', [WishlistController::class, 'add'])->name('add');

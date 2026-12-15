@@ -6,6 +6,9 @@ use App\Exceptions\AddressProblemException;
 use App\Http\Controllers\Web\WebController;
 use App\Http\Requests\Web\Account\UpdateProfilePageRequest;
 use App\Http\Requests\Web\Orders\OrderFilters;
+use App\Services\Account\AccountDeletionService;
+use App\Services\Account\MyCouponService;
+use App\Services\Account\ReferralService;
 use App\Services\AddressService;
 use App\Services\Orders\OrderPageService;
 use App\Services\Returns\ReturnService;
@@ -21,13 +24,16 @@ use Illuminate\Support\Facades\Auth;
  */
 class ProfilePageController extends WebController
 {
-    public const TABS = ['profile', 'addresses', 'orders', 'returns'];
+    public const TABS = ['profile', 'addresses', 'orders', 'returns', 'coupons', 'refer', 'delete'];
 
     public function __construct(
         private readonly ProfileService $profile,
         private readonly AddressService $addresses,
         private readonly OrderPageService $orders,
         private readonly ReturnService $returns,
+        private readonly MyCouponService $coupons,
+        private readonly ReferralService $referrals,
+        private readonly AccountDeletionService $deletion,
     ) {}
 
     public function show(Request $request): View
@@ -44,7 +50,60 @@ class ProfilePageController extends WebController
             'filters' => $filters,
             'orders' => $user && $tab === 'orders' ? $this->orders->list($user, $filters->toService())->withPath(route('profile'))->appends(\App\Support\FilterToken::pageQuery('orders', $request, ['tab' => 'orders'])) : null,
             'returns' => $user && $tab === 'returns' ? $this->returnsPage($user, $request) : null,
+            'myCoupons' => $user && $tab === 'coupons' ? $this->safely(fn () => $this->coupons->forUser($user), ['coupons' => [], 'active_count' => 0]) : null,
+            'referral' => $user && $tab === 'refer' ? $this->safely(fn () => $this->referrals->show($user), ['enabled' => false]) : null,
+            'deleteBlocker' => $user && $tab === 'delete' ? $this->deleteBlocker($user) : null,
         ]);
+    }
+
+    /** POST /profile/delete-account: the signed-in customer deletes their own account (same rules as the app). */
+    public function destroyAccount(Request $request): RedirectResponse
+    {
+        $request->validate(['confirm' => 'required|accepted', 'confirm_text' => 'required|in:DELETE']);
+        $user = $request->user();
+
+        if ($blocked = $this->deleteBlocker($user)) {
+            return $this->redirectWith('profile', 'error', $blocked, ['tab' => 'delete']);
+        }
+
+        try {
+            $this->deletion->delete($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->redirectWith('profile', 'error', 'Your account could not be deleted right now. Please try again or contact support.', ['tab' => 'delete']);
+        }
+
+        \Illuminate\Support\Facades\Log::info('Customer account deleted (website)', ['user_id' => $user->id]);
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $this->redirectWith('home', 'success', 'Your account has been deleted.');
+    }
+
+    /** Why the account cannot be deleted now (null: it can). If that cannot be checked, deletion is not offered. */
+    private function deleteBlocker(\App\Models\User $user): ?string
+    {
+        try {
+            return $this->deletion->blocker($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 'We could not check your account right now. Please try again in a few minutes.';
+        }
+    }
+
+    /** A tab's data; the tab still opens (empty) if it cannot be read. */
+    private function safely(\Closure $read, array $fallback): array
+    {
+        try {
+            return $read();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $fallback;
+        }
     }
 
     /** One page of the customer's returns (?page=), newest first. */

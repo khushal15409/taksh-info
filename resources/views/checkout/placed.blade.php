@@ -28,7 +28,7 @@
         @endif
         <div class="flex flex-col gap-2 pt-2">
             @if ($unpaid && $state['can_pay'])<a href="{{ route('order.pay', ['order_id' => $orderId]) }}" class="bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl">Pay now</a>@endif
-            <a href="{{ route('profile', ['tab' => 'orders']) }}" class="{{ $unpaid ? 'text-xs font-bold text-gray-500 hover:text-brand-600' : 'bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl' }}">My Orders</a>
+            <a href="{{ route('orders') }}" class="{{ $unpaid ? 'text-xs font-bold text-gray-500 hover:text-brand-600' : 'bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl' }}">My Orders</a>
             <a href="{{ route('listing') }}" class="text-xs font-bold text-gray-500 hover:text-brand-600">Continue shopping</a>
         </div>
     </div>

@@ -116,6 +116,55 @@ class OrderPagesTest extends OrderTestCase
         $this->me()->get('/profile?tab=orders')->assertSee('No orders found')->assertSee('Your placed orders will show up here.')->assertSee('Start Shopping');
     }
 
+    // ------------------------------------------------------------------ My Orders (/orders, the app's Orders tab)
+
+    public function test_the_orders_tab_lists_the_customers_orders_like_the_app(): void
+    {
+        $paid = $this->order(['order_status' => 'confirmed'], 'online', 'paid');
+        $unpaid = $this->order(['order_status' => 'pending'], 'online', 'pending');
+        $cod = $this->order(['order_status' => 'pending']);
+        $quick = $this->order(['delivery_type' => '30_min', 'is_express' => true, 'order_status' => 'ready_for_dispatch']);
+        $this->order(['user_id' => 9]);                                       // someone else's
+
+        $html = $this->me()->get('/orders')->assertOk()
+            ->assertSee('My Orders')->assertSee('Track and manage your orders')->assertSee('4 orders')
+            ->assertSee('#ORD-'.$paid->order_number)->assertSee('#ORD-'.$unpaid->order_number)->assertSee('#ORD-'.$cod->order_number)
+            ->assertSee('Placed on')->assertSee('Standard Delivery')->assertSee('Quick Delivery')->assertSee('Processing')
+            ->assertSee('All Delivery Types')->assertSee('All Statuses')->assertSee('₹205.00')
+            ->getContent();
+
+        // "Pay now" only on the unpaid online order that is still pending (the app's _canPayNow)
+        $this->assertSame(1, substr_count($html, '>Pay now</a>') + substr_count($html, '</i> Pay now</a>'));
+        $this->assertStringContainsString('order_id='.$unpaid->id, $html);
+        $this->assertStringNotContainsString('order_id='.$paid->id, $html);
+    }
+
+    public function test_orders_are_in_the_profile_menu_not_in_the_main_menu(): void
+    {
+        $html = $this->me()->get('/orders')->assertOk()->getContent();
+
+        $nav = substr($html, strpos($html, 'id="main-nav"'), 4000);
+        $this->assertStringNotContainsString('>Orders<', $nav);
+        $this->assertStringNotContainsString('>Profile<', $nav);
+        $this->assertStringContainsString('data-profile-menu', $html);                                   // the header's profile menu ...
+        $menu = substr($html, strpos($html, 'data-profile-menu'), 6000);
+        $this->assertStringContainsString(route('orders').'" class', $menu);                             // ... has My Orders
+        $this->assertStringContainsString('My Orders', $menu);
+    }
+
+    public function test_the_orders_tab_filters_and_guests_get_a_login_prompt(): void
+    {
+        $d = $this->order(['order_status' => 'pending']);
+        $q = $this->order(['delivery_type' => '30_min', 'is_express' => true, 'order_status' => 'pending', 'created_at' => now()->subDays(3)]);
+
+        $this->me()->get('/orders?mode=quick')->assertSee('#ORD-'.$q->order_number)->assertDontSee('#ORD-'.$d->order_number)->assertSee('Clear filters');
+        $this->me()->get('/orders?date='.now()->subDays(3)->format('Y-m-d'))->assertSee('#ORD-'.$q->order_number)->assertDontSee('#ORD-'.$d->order_number);
+        $this->me()->get('/orders?status=cancelled')->assertSee('No orders found');
+
+        $this->app['auth']->forgetGuards();
+        $this->get('/orders')->assertOk()->assertSee('Login to see your orders')->assertDontSee('#ORD-');
+    }
+
     // ------------------------------------------------------------------ the order page
 
     public function test_the_order_page_shows_status_address_bill_and_items(): void
@@ -127,7 +176,7 @@ class OrderPagesTest extends OrderTestCase
             ->assertSee('Asha')->assertSee('12 Ring Road')->assertSee('395001')->assertSee('Sold by:')->assertSee('Fresh Mart')
             ->assertSee('Platform Fees')->assertSee('Total')->assertSee('₹205.00')->assertSee('Item 1')->assertSee('Qty: 2 × ₹100.00', false)->assertSee('₹200.00')
             ->assertSee('Online')->assertSee('Paid')
-            ->assertSee('Download Invoice')->assertSee('/orders/'.$o->order_number.'/invoice', false)
+            ->assertSee('Download Order Bill')->assertSee('/orders/'.$o->order_number.'/invoice', false)
             ->assertSee('Need help with this order?')->assertSee('wa.me/918982893690', false)->assertSee('Cancel Order')->assertSee('id="cancel-order"', false)
             ->assertDontSee('Return Items')->assertDontSee('id="tracking-root"', false);
     }

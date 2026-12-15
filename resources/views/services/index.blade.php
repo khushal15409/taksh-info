@@ -10,34 +10,78 @@
         $tabs = ['' => 'All', 'pending' => 'Pending', 'upcoming' => 'Upcoming', 'active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
         $phone = config('taksh.support_phone');
         $email = config('taksh.support_email');
+        // the app's ServiceCardStyle.forSlug: colours and icon by a part of the service's slug
+        $serviceStyle = function (string $slug): array {
+            $styles = [
+                'courier' => ['icon' => 'truck', 'g1' => '#F97316', 'g2' => '#FFA45C', 'surface' => '#FFF4EB', 'deep' => '#FFE3CC'],
+                'electric' => ['icon' => 'plug-zap', 'g1' => '#1976D2', 'g2' => '#4FC3F7', 'surface' => '#EFF7FF', 'deep' => '#D6EAFD'],
+                'plumb' => ['icon' => 'wrench', 'g1' => '#0F9D8A', 'g2' => '#4DD0C1', 'surface' => '#EBFAF7', 'deep' => '#CFF1EA'],
+                'salon' => ['icon' => 'scissors', 'g1' => '#C2185B', 'g2' => '#F06292', 'surface' => '#FFF0F6', 'deep' => '#FCD9E8'],
+                'clean' => ['icon' => 'sparkles', 'g1' => '#2E7D4F', 'g2' => '#66BB6A', 'surface' => '#EFF9F1', 'deep' => '#D5EFDB'],
+            ];
+            $slug = strtolower($slug);
+            $style = str_contains($slug, 'parlor') || str_contains($slug, 'beauty') ? $styles['salon'] : null;
+            foreach ($styles as $key => $st) {
+                if (! $style && str_contains($slug, $key)) {
+                    $style = $st;
+                }
+            }
+            $style ??= ['icon' => 'briefcase-business', 'g1' => '#6D28D9', 'g2' => '#A78BFA', 'surface' => '#F5F1FF', 'deep' => '#E6DCFD'];
+
+            return $style + ['accent' => $style['g1']];
+        };
+        // the courier form is hidden while the admin has the courier service switched off (the app does not open it either)
+        $courierOff = collect($services)->contains(fn ($s) => str_contains(strtolower((string) ($s['slug'] ?? '')), 'courier') && ! ($s['is_active'] ?? true));
     @endphp
     <div class="space-y-8">
+        <h1 class="text-[22px] md:text-2xl font-black text-[#121212] text-center">Services</h1>
+
         @if ($banners)
-            <div class="max-w-5xl mx-auto w-full space-y-4">
-                @foreach ($banners as $b)<a href="{{ route('services') }}" class="banner-frame rounded-3xl border border-purple-100 shadow-sm hover:shadow-md transition"><img src="{{ $b['image_url'] }}" alt="{{ $b['title'] ?? 'Service offer' }}" loading="lazy"></a>@endforeach
+            <div class="space-y-4">
+                @foreach ($banners as $b)<a href="{{ route('services') }}" class="banner-frame rounded-[20px] shadow-card"><img src="{{ $b['image_url'] }}" alt="{{ $b['title'] ?? 'Service offer' }}" loading="lazy"></a>@endforeach
             </div>
         @endif
 
-        <section class="text-center max-w-xl mx-auto space-y-2">
-            <span class="bg-purple-100 text-purple-700 text-xs font-extrabold px-3 py-1 rounded-full">Taksh Home Care</span>
-            <h1 class="text-3xl font-extrabold text-gray-900">Expert Services at Your Doorstep</h1>
-            <p class="text-sm text-gray-500">Verified professionals arriving within 60 minutes</p>
-        </section>
-
+        {{-- every service, as the app lists them: a switched-off one is greyed out, says "Currently unavailable" and does not open --}}
         <section id="services">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
                 @forelse ($services as $s)
-                    @php($ready = $s['service_charge'] > 0)
-                    <div class="bg-white p-6 rounded-3xl border border-gray-100 hover:border-purple-400 hover:shadow-lg transition text-center space-y-3 flex flex-col">
-                        <div class="w-16 h-16 mx-auto rounded-2xl {{ $tints[$loop->index % count($tints)] }} flex items-center justify-center text-3xl overflow-hidden">@if ($s['image'])<img src="{{ $s['image'] }}" alt="" loading="lazy" class="w-full h-full object-cover">@else 🛠️ @endif</div>
-                        <h3 class="font-extrabold text-base text-gray-800">{{ $s['name'] }}</h3>
-                        <p class="text-xs text-gray-400 flex-1">{{ $s['short_description'] }}</p>
-                        <div class="flex items-center justify-center gap-3 text-xs"><span class="font-bold text-brand-600">@if ($ready) @rupee($s['service_charge']) @else Price on request @endif</span>@if ($s['duration'])<span class="text-gray-400">• {{ $s['duration'] }}</span>@endif</div>
-                        @if ($ready)
-                            <a href="{{ route('services.book', $s['id']) }}" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs py-2.5 rounded-xl transition">Book Now</a>
-                        @else
-                            <span class="w-full bg-gray-300 text-white font-bold text-xs py-2.5 rounded-xl">Unavailable</span>
-                        @endif
+                    @php
+                        $st = $serviceStyle($s['slug'] ?? '');
+                        $active = $s['is_active'] ?? true;
+                        $courier = str_contains(strtolower((string) ($s['slug'] ?? '')), 'courier');
+                        $ready = $active && ($courier || $s['service_charge'] > 0);
+                        $href = $courier ? '#courier' : route('services.book', $s['id']);
+                    @endphp
+                    <div class="relative">
+                        @unless ($active)<span class="absolute top-1.5 left-1.5 z-10 bg-[#333333]/90 text-white text-[10px] md:text-[11px] font-extrabold px-2.5 py-1 rounded-full">Currently unavailable</span>@endunless
+                        <{{ $ready ? 'a' : 'div' }} @if ($ready) href="{{ $href }}" @endif @unless ($active) aria-disabled="true" @endunless class="group flex flex-col h-full bg-white rounded-[22px] overflow-hidden border transition {{ $active ? 'hover:-translate-y-0.5' : 'grayscale opacity-[.55] pointer-events-none select-none' }}" style="border-color:{{ $st['deep'] }};box-shadow:0 10px 22px {{ $st['accent'] }}24">
+                            <span class="relative block h-[128px] md:h-[140px] overflow-hidden" style="background:linear-gradient(135deg,{{ $st['surface'] }},{{ $st['deep'] }})">
+                                <span class="absolute -top-6 -right-6 w-[86px] h-[86px] rounded-full" style="background:{{ $st['accent'] }}1A"></span>
+                                <span class="absolute bottom-3 -left-4 w-[54px] h-[54px] rounded-full bg-white/60"></span>
+                                @if (! empty($s['image']))
+                                    <img src="{{ $s['image'] }}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover">
+                                @else
+                                    <span class="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-[58px] h-[58px] md:w-[64px] md:h-[64px] rounded-full flex items-center justify-center text-white" style="background:linear-gradient(135deg,{{ $st['g1'] }},{{ $st['g2'] }});box-shadow:0 8px 16px {{ $st['accent'] }}4D"><i data-lucide="{{ $st['icon'] }}" class="w-7 h-7"></i></span>
+                                @endif
+                                @if (! empty($s['duration']))<span class="absolute left-2.5 bottom-2.5 inline-flex items-center gap-1 bg-white/90 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold text-[#121212]"><i data-lucide="clock-3" class="w-3 h-3" style="color:{{ $st['accent'] }}"></i>{{ $s['duration'] }}</span>@endif
+                            </span>
+                            <span class="flex-1 flex flex-col p-3">
+                                <span class="text-[14.5px] md:text-base font-black text-[#121212] line-clamp-1">{{ $s['name'] }}</span>
+                                <span class="mt-0.5 text-[11px] md:text-xs font-semibold text-ink-muted leading-snug line-clamp-2 min-h-[2.6em]">{{ $s['short_description'] }}</span>
+                                <span class="mt-auto pt-2 flex items-end justify-between gap-2">
+                                    <span class="leading-tight">
+                                        @if ($s['service_charge'] > 0)
+                                            <span class="block text-[10px] font-bold text-ink-muted">Starts at</span>
+                                            <span class="block text-[15.5px] font-black text-[#121212]">@rupee($s['service_charge'])</span>
+                                        @else
+                                            <span class="block text-xs font-black text-ink-soft">Price on request</span>
+                                        @endif
+                                    </span>
+                                    <span class="shrink-0 w-9 h-9 rounded-full text-white flex items-center justify-center {{ $ready ? '' : 'opacity-60' }}" style="background:linear-gradient(135deg,{{ $st['g1'] }},{{ $st['g2'] }})" @if ($ready) aria-label="Book Now" @endif><i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                                </span>
+                            </span>
+                        </{{ $ready ? 'a' : 'div' }}>
                     </div>
                 @empty
                     <p class="col-span-full text-center text-sm text-gray-400 py-10">No services are available right now.</p>
@@ -67,6 +111,7 @@
             </section>
         @endif
 
+        @unless ($courierOff)
         <section id="courier" class="scroll-mt-40 bg-gradient-to-br from-blue-50 to-white rounded-3xl border border-blue-100 p-6 lg:p-10 grid lg:grid-cols-2 gap-10 items-start">
             <div class="space-y-3">
                 <span class="bg-blue-100 text-blue-700 text-xs font-extrabold px-3 py-1 rounded-full">Courier Booking</span>
@@ -87,6 +132,7 @@
             </div>
             @include('courier.partials.form')
         </section>
+        @endunless
 
         <section id="help" class="scroll-mt-40 space-y-6">
             <div class="text-center"><h2 class="text-2xl font-extrabold text-gray-900">Help Centre &amp; Customer Care</h2><p class="text-sm text-gray-500 mt-1">We're here 24x7 for you</p></div>

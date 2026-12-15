@@ -80,15 +80,7 @@
                     </div>
                 @endforeach
             </div>
-            <div class="space-y-3 text-xs border-t pt-4 border-gray-100">
-                <div class="flex justify-between text-gray-600"><span>Item Total</span><span class="font-bold text-gray-900">@rupee2($cart['total'])</span></div>
-                <div class="flex justify-between text-gray-600"><span>Delivery Fee</span><span class="font-bold text-emerald-600">FREE</span></div>
-                @foreach ($cart['charges'] as $c)
-                    <div class="flex justify-between {{ $c['is_discount'] ? 'text-emerald-600 font-bold' : 'text-gray-600' }}"><span>{{ $c['label'] }}</span><span>{{ $c['is_discount'] ? '−' : '' }}@rupee2(abs($c['amount']))</span></div>
-                @endforeach
-                <div class="border-t pt-3 flex justify-between text-base font-extrabold text-gray-900"><span>Grand Total</span><span class="text-brand-600">@rupee2($cart['total_with_delivery'])</span></div>
-                @if ($unavailable)<p class="text-[11px] text-red-500 font-semibold">Some items are no longer available. Remove them from your cart to continue.</p>@endif
-            </div>
+            @include('checkout.partials.bill')
             <button id="place-order" @disabled($unavailable || ! $addresses || ! $methods || ($quick && ! in_array(true, $serviceable, true))) class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-50"><i data-lucide="check-circle" class="w-5 h-5"></i><span>Confirm Order</span></button>
             @if ($buy)<a href="{{ route('product', ['id' => $cart['items'][0]['product_id'], 'variant' => $buy['variant_id']]) }}" class="block text-center text-xs font-bold text-gray-500 hover:text-brand-600">← Back to product</a>@else<a href="{{ route('cart', ['type' => $type]) }}" class="block text-center text-xs font-bold text-gray-500 hover:text-brand-600">← Back to cart</a>@endif
         </aside>

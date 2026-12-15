@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-[#FFF9EC]">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full" data-theme="{{ \App\Helpers\AppTheme::current() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,15 +14,16 @@
     <link rel="stylesheet" href="{{ \App\Helpers\Asset::v('assets/css/tailwind.css') }}?v={{ @filemtime(public_path('assets/css/tailwind.css')) }}">
     <!-- Lucide Icons (self-hosted) -->
     <script src="{{ \App\Helpers\Asset::v('assets/vendor/lucide.min.js') }}"></script>
-    <!-- Google Fonts: Inter & Outfit -->
+    <!-- Google Fonts: Nunito (same font as the app) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Custom styles -->
     <link rel="stylesheet" href="{{ \App\Helpers\Asset::v('assets/css/style.css') }}">
-    <style>[hidden]{display:none!important}</style>
+    {{-- the colour scheme picked in taksh-admin for the app, as CSS variables (App\Helpers\AppTheme) --}}
+    <style>{!! \App\Helpers\AppTheme::css() !!}[hidden]{display:none!important}</style>
 </head>
-<body class="font-sans antialiased text-gray-800 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white" data-root="{{ url('/') }}/" data-page="@yield('page', 'home')" data-quick="{{ request()->routeIs('listing') && request()->query('quick') === '1' ? 1 : 0 }}" data-version="{{ config('taksh.version') }}" data-cart-count="{{ $headerState['cart_count'] }}" data-cart-total="{{ $headerState['cart_total'] }}" data-wish-ids="{{ json_encode($headerState['wish_ids']) }}" data-otp-length="{{ \App\Helpers\Otp::length() }}" data-user="{{ $authUser ? json_encode(\Illuminate\Support\Arr::only($authUser, ['name', 'mobile'])) : '' }}">
+<body class="font-sans antialiased text-[#121212] min-h-screen flex flex-col selection:bg-brand-500 selection:text-white pb-[68px] md:pb-0" data-root="{{ url('/') }}/" data-page="@yield('page', 'home')" data-quick="{{ request()->routeIs('listing') && request()->query('quick') === '1' ? 1 : 0 }}" data-version="{{ config('taksh.version') }}" data-cart-count="{{ $headerState['cart_count'] }}" data-cart-total="{{ $headerState['cart_total'] }}" data-wish-ids="{{ json_encode($headerState['wish_ids']) }}" data-otp-length="{{ \App\Helpers\Otp::length() }}" data-user="{{ $authUser ? json_encode(\Illuminate\Support\Arr::only($authUser, ['name', 'mobile'])) : '' }}">
 
     @include('layouts.partials.header')
 
@@ -30,7 +31,9 @@
 @yield('content')
     </main>
 
-    <div id="site-footer">@include('layouts.partials.footer')</div>
+    <div id="site-footer" class="hidden md:block">@include('layouts.partials.footer')</div>
+
+    @include('layouts.partials.bottom-nav')
 
     <!-- Scripts: shared client code (preferences, auth, API calls, the header counters and hearts), then the page's own -->
     <script src="{{ \App\Helpers\Asset::v('assets/js/prefs.js') }}"></script>

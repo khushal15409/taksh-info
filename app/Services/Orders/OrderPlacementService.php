@@ -3,6 +3,8 @@
 namespace App\Services\Orders;
 
 use App\Exceptions\CartProblemException;
+use App\Exceptions\CheckoutTotalChangedException;
+use App\Helpers\DeliveryCharge;
 use App\Helpers\ExtraCharge;
 use App\Helpers\Money;
 use App\Helpers\PriceBreakup;
@@ -40,7 +42,7 @@ class OrderPlacementService
     ) {}
 
     /**
-     * @param  array{address_id: int, delivery_type: string, payment_method: string, buy_now?: array{variant_id: int, qty: int}}  $input  buy_now: order only that product, leaving the cart alone
+     * @param  array{address_id: int, delivery_type: string, payment_method: string, buy_now?: array{variant_id: int, qty: int}, shown_total?: ?float}  $input  buy_now: order only that product, leaving the cart alone; shown_total: the total the customer saw, refused when the order would cost something else
      * @return array{order: Order, placed: list<Order>}
      */
     public function place(User $user, array $input): array
@@ -60,7 +62,13 @@ class OrderPlacementService
         $isQuick = DeliveryBucket::isQuick($deliveryCode);
 
         $buyNow = $input['buy_now'] ?? null;
-        $placed = $this->checkout->transaction(fn () => $this->placeInTransaction($user, $address, $deliveryCode, $method, $isQuick, $buyNow));
+        $shownTotal = $input['shown_total'] ?? null;
+        $placed = $this->checkout->transaction(function () use ($user, $address, $deliveryCode, $method, $isQuick, $buyNow, $shownTotal) {
+            $orders = $this->placeInTransaction($user, $address, $deliveryCode, $method, $isQuick, $buyNow);
+            $this->assertShownTotal($orders, $shownTotal);   // a refusal here undoes everything above
+
+            return $orders;
+        });
 
         // a Quick order enters the delivery workflow: the first timeline row and, for cash orders, an immediate rider attempt (an online
         // order gets its rider once it is paid). A dispatch problem must never look like a failed order.
@@ -85,6 +93,19 @@ class OrderPlacementService
         }
 
         return ['order' => end($placed), 'placed' => $placed];
+    }
+
+    /** The customer pays what the page showed, to the paisa, or the order is not placed. */
+    private function assertShownTotal(array $orders, ?float $shownTotal): void
+    {
+        if ($shownTotal === null) {
+            return;
+        }
+
+        $total = round(collect($orders)->sum(fn ($order) => (float) $order->grand_total), 2);
+        if (Money::toMinorUnits($total) !== Money::toMinorUnits($shownTotal)) {
+            throw new CheckoutTotalChangedException($total);
+        }
     }
 
     /** @return list<Order> */
@@ -235,6 +256,10 @@ class OrderPlacementService
                 // the admin's labelled charges (Settings > App Charges) for the items of this order, as the cart showed them
                 ExtraCharge::linesFor($extraInputs, $isQuick),
             );
+            // delivery by distance, from this order's own shop
+            if ($deliveryLine = DeliveryCharge::line($vendor, $address, $isQuick)) {
+                $extra[] = $deliveryLine;
+            }
             $grandTotal = $itemsTotal + collect($extra)->sum(fn ($c) => (float) ($c['amount'] ?? 0));
 
             $order = $this->checkout->createOrder(array_merge([

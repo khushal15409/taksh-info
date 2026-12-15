@@ -30,7 +30,7 @@ class SecurityHeaders
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), usb=(), interest-cohort=()');
+        $headers->set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(self), usb=(), interest-cohort=()');
         $headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
         if ($request->isSecure() && config('security.hsts_max_age') > 0) {

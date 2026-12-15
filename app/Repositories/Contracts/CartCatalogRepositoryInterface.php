@@ -22,5 +22,8 @@ interface CartCatalogRepositoryInterface
     /** @return Collection<int, string> shop names keyed by vendor id */
     public function vendorNames(array $vendorIds): Collection;
 
+    /** @return Collection<int, \App\Models\Vendor> the shops, with where they are */
+    public function vendors(array $vendorIds): Collection;
+
     public function deliveryType(string $code): ?DeliveryType;
 }

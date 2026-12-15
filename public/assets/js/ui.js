@@ -131,7 +131,7 @@ function initSearch() {
     const popup = qs("#search-popup");
     // a long placeholder is cut off on a phone: use a short one there
     const longHint = input.placeholder, phone = matchMedia("(max-width: 639px)");
-    const hint = () => { input.placeholder = phone.matches ? "Search products & shops" : longHint; };
+    const hint = () => { input.placeholder = phone.matches ? "Search products, services..." : longHint; };
     hint(); if (phone.addEventListener) phone.addEventListener("change", hint);
     const initial = new URLSearchParams(location.search).get("q");
 
@@ -337,4 +337,36 @@ ready(() => {
         const r = qs(row), c = r && qs(cur, r);
         if (r && c && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2);
     });
+});
+
+/* Filter forms that apply as soon as a select / date changes (<form data-change-submit>, e.g. My Orders). */
+ready(() => {
+    qsa("form[data-change-submit]").forEach(f => f.addEventListener("change", () => f.requestSubmit ? f.requestSubmit() : f.submit()));
+});
+
+/* The search pill's mic (as in the app): speak, and the words are searched. Shown only where the browser can listen. */
+ready(() => {
+    const btn = qs("[data-voice-search]"), input = qs("#search-input"), form = qs("#search-form");
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!btn || !input || !form || !Rec) return;
+    btn.hidden = false;
+    btn.addEventListener("click", () => {
+        const rec = new Rec();
+        rec.lang = document.documentElement.lang === "hi" ? "hi-IN" : "en-IN";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        btn.classList.add("animate-pulse");
+        rec.onresult = e => { const q = (e.results[0] && e.results[0][0] && e.results[0][0].transcript || "").trim(); if (q) { input.value = q; form.requestSubmit(); } };
+        rec.onerror = () => toast("Could not hear you - please type your search", "error");
+        rec.onend = () => btn.classList.remove("animate-pulse");
+        try { rec.start(); } catch (e) { btn.classList.remove("animate-pulse"); }
+    });
+});
+
+/* The header's profile menu (<details data-profile-menu>) closes on a click outside it or on Escape. */
+document.addEventListener("click", e => {
+    qsa("details[data-profile-menu][open]").forEach(d => { if (!d.contains(e.target)) d.removeAttribute("open"); });
+});
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape") qsa("details[data-profile-menu][open]").forEach(d => d.removeAttribute("open"));
 });

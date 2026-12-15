@@ -86,7 +86,7 @@ class QuickListingTest extends CatalogTestCase
         $html = $this->withUnencryptedCookie(QuickLocation::COOKIE, '380001,,')->get('/shop?quick=1&pincode=451666')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-pincode="451666"', $html);
-        $this->assertStringContainsString('max-w-[130px]">451666</div>', $html);
+        $this->assertStringContainsString('truncate">451666</span>', $html);
         $this->assertStringContainsString('not available at pincode 451666', $html);   // no shop in this test serves it, but it is the same place
     }
 

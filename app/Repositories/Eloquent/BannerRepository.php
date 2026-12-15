@@ -21,6 +21,8 @@ class BannerRepository implements BannerRepositoryInterface
 
         if (! empty($filters['type']) && in_array($filters['type'], Banner::TYPES, true)) {
             $query->where('type', $filters['type']);
+        } else {
+            $query->where('type', '!=', Banner::TYPE_SHOP);   // Shops-page banners only when asked for
         }
 
         if (! empty($filters['fc_id'])) {

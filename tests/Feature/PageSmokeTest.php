@@ -24,11 +24,11 @@ class PageSmokeTest extends OrderTestCase
         '/notifications' => false, '/services' => false, '/wishlist' => false, '/privacy-policy' => false, '/order/placed' => true, '/order/pay' => true,
         '/sales' => false, '/sales/1' => false, '/terms' => false, '/login' => false, '/wallet' => false, '/help' => false, '/about' => false,
         '/refund-policy' => false, '/join/delivery-partner' => false, '/join/vendor' => false, '/development-request' => false, '/return' => false,
-        '/payment/result' => false,
+        '/payment/result' => false, '/categories' => false, '/categories/1' => false, '/products' => false, '/orders' => false,
     ];
 
     /** An explaining "not found" page (404) when there is no such product / sale / return form. */
-    private const NOT_FOUND = ['/product', '/sales/1'];
+    private const NOT_FOUND = ['/product', '/sales/1', '/categories/1'];
 
     /** A signed-in customer asking for something that is not there (no such order to return) gets the 404; a guest the login prompt. */
     private const NOT_FOUND_FOR_CUSTOMER = ['/return'];

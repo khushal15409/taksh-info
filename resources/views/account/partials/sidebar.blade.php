@@ -1,5 +1,5 @@
 @php
-    $tabs = ['profile' => ['My Profile', 'user'], 'addresses' => ['Addresses', 'map-pin'], 'orders' => ['My Orders', 'package'], 'returns' => ['My Returns', 'undo-2']];
+    $tabs = ['profile' => ['My Profile', 'user'], 'addresses' => ['Addresses', 'map-pin'], 'orders' => ['My Orders', 'package'], 'returns' => ['My Returns', 'undo-2'], 'coupons' => ['My Coupons', 'ticket-percent'], 'refer' => ['Refer & Earn', 'gift']];
     $link = 'w-full px-3 py-2 rounded-xl flex items-center gap-2 text-gray-600 hover:bg-gray-50';
     $name = (string) $user->name;
 @endphp
@@ -10,7 +10,7 @@
     </div>
     <div class="space-y-1 text-xs font-semibold">
         @foreach ($tabs as $key => [$label, $icon])
-            <a href="{{ route('profile', ['tab' => $key]) }}" class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 {{ $tab === $key ? 'bg-orange-50 text-brand-600 font-bold' : 'text-gray-600 hover:bg-gray-50' }}"><i data-lucide="{{ $icon }}" class="w-4 h-4"></i>{{ $label }}</a>
+            <a href="{{ $key === 'orders' ? route('orders') : route('profile', ['tab' => $key]) }}" class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 {{ $tab === $key ? 'bg-orange-50 text-brand-600 font-bold' : 'text-gray-600 hover:bg-gray-50' }}"><i data-lucide="{{ $icon }}" class="w-4 h-4"></i>{{ $label }}</a>
         @endforeach
         <a href="{{ route('wishlist') }}" class="{{ $link }}"><i data-lucide="heart" class="w-4 h-4"></i>Wishlist</a>
         <a href="{{ route('notifications') }}" class="{{ $link }}"><i data-lucide="bell" class="w-4 h-4"></i>Notifications</a>
@@ -29,6 +29,7 @@
         <a href="{{ route('devrequest', ['kind' => 'Create Application']) }}" class="{{ $link }}"><i data-lucide="smartphone" class="w-4 h-4"></i>Create Application</a>
         <a href="{{ route('devrequest', ['kind' => 'Create Website']) }}" class="{{ $link }}"><i data-lucide="layout-template" class="w-4 h-4"></i>Create Website</a>
         <div class="border-t border-gray-100 my-2"></div>
+        <a href="{{ route('profile', ['tab' => 'delete']) }}" class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 {{ $tab === 'delete' ? 'bg-red-50 text-red-600 font-bold' : 'text-gray-500 hover:bg-gray-50' }}"><i data-lucide="user-x" class="w-4 h-4"></i>Delete Account</a>
         <form method="POST" action="{{ route('logout') }}">@csrf
             <button class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2 text-red-500 hover:bg-red-50"><i data-lucide="log-out" class="w-4 h-4"></i>Logout</button>
         </form>

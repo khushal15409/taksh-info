@@ -90,10 +90,20 @@ class ServicePagesTest extends OrderTestCase
         $this->svc->service(2, ['service_charge' => 0, 'name' => 'Free Quote Service']);
         $this->svc->service(3, ['is_active' => false, 'name' => 'Hidden']);
 
-        $this->get('/services')->assertOk()
-            ->assertSee('Expert Services at Your Doorstep')->assertSee('Service 1')->assertSee('Cooling fixed')->assertSee('₹500')->assertSee('/services/1/book', false)->assertSee('Book Now')
-            ->assertSee('Free Quote Service')->assertSee('Price on request')->assertSee('Unavailable')->assertDontSee('Hidden')
-            ->assertDontSee('My Service Bookings')->assertSee('id="courier-form"', false)->assertSee('Log in to book a courier')->assertDontSee('id="services-grid"', false);
+        $html = $this->get('/services')->assertOk()
+            ->assertSee('Services')->assertSee('Service 1')->assertSee('Cooling fixed')->assertSee('Starts at')->assertSee('₹500')->assertSee('/services/1/book', false)->assertSee('Book Now')
+            ->assertSee('Free Quote Service')->assertSee('Price on request')->assertDontSee('/services/2/book', false)
+            ->assertSee('Hidden')->assertSee('Currently unavailable')->assertDontSee('/services/3/book', false)   // switched off: shown greyed out, as in the app, and not bookable
+            ->assertDontSee('My Service Bookings')->assertSee('id="courier-form"', false)->assertSee('Log in to book a courier')->assertDontSee('id="services-grid"', false)->getContent();
+
+        $this->assertLessThan(strpos($html, 'Hidden'), strpos($html, 'Free Quote Service'));   // switched-on services first
+    }
+
+    public function test_a_switched_off_courier_service_hides_the_courier_form(): void
+    {
+        $this->svc->service(4, ['slug' => 'courier-booking', 'name' => 'Courier Booking', 'is_active' => false]);
+
+        $this->get('/services')->assertOk()->assertSee('Courier Booking')->assertSee('Currently unavailable')->assertDontSee('id="courier-form"', false);
     }
 
     public function test_service_banners_and_the_faq_are_shown(): void
