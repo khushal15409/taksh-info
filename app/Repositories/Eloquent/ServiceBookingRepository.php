@@ -26,6 +26,11 @@ class ServiceBookingRepository implements ServiceBookingRepositoryInterface
         return ServiceService::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
     }
 
+    public function allServices(): Collection
+    {
+        return ServiceService::orderByDesc('is_active')->orderBy('sort_order')->orderBy('name')->get();
+    }
+
     public function findService(int $id): ?ServiceService
     {
         return ServiceService::find($id);

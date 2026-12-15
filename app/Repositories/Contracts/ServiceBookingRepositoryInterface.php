@@ -17,6 +17,9 @@ interface ServiceBookingRepositoryInterface
     /** @return Collection<int, ServiceService> active services, in the admin's order */
     public function activeServices(): Collection;
 
+    /** @return Collection<int, ServiceService> every service, switched-on first, then the admin's order (the app's services list) */
+    public function allServices(): Collection;
+
     public function findService(int $id): ?ServiceService;
 
     /** Is the service active and a provider-type service? */

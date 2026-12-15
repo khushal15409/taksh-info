@@ -21,6 +21,10 @@ class CouponService
         if (! $coupon) {
             return $this->invalid('Invalid coupon code');
         }
+        // A personal coupon (made for one customer) is unknown to everybody else (taksh-admin's rule).
+        if (! $coupon->isUsableBy($userId)) {
+            return $this->invalid('Invalid coupon code');
+        }
         if (! $coupon->is_active) {
             return $this->invalid('This coupon is no longer active');
         }

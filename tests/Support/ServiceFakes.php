@@ -89,6 +89,11 @@ class FakeServiceBookingRepository implements ServiceBookingRepositoryInterface
         return collect($this->db->services)->filter(fn ($s) => $s->is_active)->values();
     }
 
+    public function allServices(): Collection
+    {
+        return collect($this->db->services)->sortByDesc(fn ($s) => (int) $s->is_active)->values();
+    }
+
     public function findService(int $id): ?ServiceService
     {
         return $this->db->services[$id] ?? null;

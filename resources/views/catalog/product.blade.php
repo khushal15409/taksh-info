@@ -89,16 +89,19 @@
                     <p id="lp-pin-result" class="text-[11px] font-medium text-emerald-700"></p>
                 </div>
 
-                <div class="pt-2 flex flex-wrap items-center gap-3">
-                    <div class="flex items-center border-2 border-orange-200 rounded-2xl bg-white p-1">
+                {{-- on a phone this is the app's sticky bottom bar (price, Add to Cart, Buy Now) just above the menu --}}
+                <div class="pt-2 flex flex-wrap items-center gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[64px] max-md:z-30 max-md:bg-white max-md:border-t max-md:border-line max-md:shadow-[0_-6px_16px_rgba(0,0,0,.06)] max-md:px-3 max-md:py-2.5 max-md:flex-nowrap max-md:gap-2">
+                    <div class="md:hidden shrink-0 leading-tight pr-1"><span class="block text-[11px] font-bold text-ink-muted">Price</span><span class="block text-lg font-black text-[#121212]">@rupee($v['sale_price'])</span></div>
+                    <div class="hidden md:flex items-center border-2 border-orange-200 rounded-2xl bg-white p-1">
                         <button type="button" data-lp-q="-1" class="w-9 h-9 rounded-xl hover:bg-orange-100 font-bold text-brand-600" aria-label="Decrease">−</button>
                         <span id="lp-qty" class="w-10 text-center text-sm font-extrabold text-gray-800">1</span>
                         <button type="button" data-lp-q="1" class="w-9 h-9 rounded-xl hover:bg-orange-100 font-bold text-brand-600" aria-label="Increase">+</button>
                     </div>
-                    <button type="button" data-lp-add @disabled(! ($v['in_stock'] && $v['id'])) class="flex-1 min-w-[150px] bg-gradient-to-r from-brand-500 to-brand-600 text-white font-extrabold py-3 px-6 rounded-2xl shadow-md hover:brightness-110 transition disabled:opacity-50 flex items-center justify-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5"></i>{{ $v['in_stock'] ? 'Add to Cart' : 'Out of Stock' }}</button>
-                    @if ($v['in_stock'] && $v['id'])<button type="button" data-lp-buy class="flex-1 min-w-[150px] bg-[#FFF3E3] text-brand-600 border-2 border-brand-500/60 font-extrabold py-3 px-6 rounded-2xl hover:bg-brand-500 hover:text-white transition disabled:opacity-50 flex items-center justify-center gap-2"><i data-lucide="zap" class="w-5 h-5"></i>Buy Now</button>@endif
-                    <p id="lp-in-cart" class="w-full text-[11px] text-emerald-700 font-semibold"></p>
+                    <button type="button" data-lp-add @disabled(! ($v['in_stock'] && $v['id'])) class="flex-1 md:min-w-[150px] bg-white text-brand-600 border-[1.6px] border-brand-500 font-extrabold py-3 px-3 md:px-6 rounded-2xl hover:bg-brand-50 transition disabled:opacity-50 flex items-center justify-center gap-2 text-sm md:text-base whitespace-nowrap"><i data-lucide="shopping-cart" class="w-5 h-5 max-md:hidden"></i>{{ $v['in_stock'] ? 'Add to Cart' : 'Out of Stock' }}</button>
+                    @if ($v['in_stock'] && $v['id'])<button type="button" data-lp-buy class="flex-1 md:min-w-[150px] btn-accent font-extrabold py-3 px-3 md:px-6 rounded-2xl transition disabled:opacity-50 flex items-center justify-center gap-2 text-sm md:text-base whitespace-nowrap"><i data-lucide="zap" class="w-5 h-5 max-md:hidden"></i>Buy Now</button>@endif
+                    <p id="lp-in-cart" class="w-full text-[11px] text-emerald-700 font-semibold max-md:hidden"></p>
                 </div>
+                <div class="h-16 md:hidden" aria-hidden="true"></div>
 
                 <div class="border-t border-gray-100 pt-4 text-xs text-gray-500 space-y-1">
                     @if (! empty($product['vendor_name']))<p><strong>Seller:</strong> {{ $product['vendor_name'] }}@if (! empty($product['vendor_address'])) ({{ $product['vendor_address'] }})@endif</p>@endif

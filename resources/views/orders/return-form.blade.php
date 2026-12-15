@@ -7,7 +7,7 @@
 @if ($state === 'guest')
     <x-empty-state emoji="🔐" title="Login to return an item" text="Please log in with your mobile number to see this page." cta-label="Login with OTP" :cta-href="route('login', ['next' => request()->getRequestUri()])" />
 @elseif ($state === 'missing')
-    <x-empty-state emoji="📦" title="Order not found" text="Open a delivered order from My Orders to request a return." cta-label="My Orders" :cta-href="route('profile', ['tab' => 'orders'])" />
+    <x-empty-state emoji="📦" title="Order not found" text="Open a delivered order from My Orders to request a return." cta-label="My Orders" :cta-href="route('orders')" />
 @elseif ($state === 'not_delivered')
     <x-empty-state emoji="⏳" title="Not delivered yet" text="You can return items once your order has been delivered." cta-label="View Order" :cta-href="route('tracking', ['id' => $order['id']])" />
 @else

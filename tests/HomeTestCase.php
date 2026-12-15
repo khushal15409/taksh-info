@@ -35,7 +35,9 @@ abstract class HomeTestCase extends TestCase
     {
         parent::setUp();
 
-        config(['taksh.dashboard_cache_seconds' => 0, 'taksh.media_url' => 'https://media.test/storage']);
+        // These tests drive the older standard dashboard through the fake repositories (the common dashboard reads the shared
+        // database directly and is covered by CommonCatalogTest); it is also the home's fallback.
+        config(['taksh.dashboard_cache_seconds' => 0, 'taksh.media_url' => 'https://media.test/storage', 'taksh.common_home' => false]);
 
         $this->app->instance(SettingRepositoryInterface::class, $this->settings = new FakeSettingRepository);
         $this->app->instance(BannerRepositoryInterface::class, $this->banners = new FakeBannerRepository);

@@ -11,7 +11,7 @@ return [
             'listing' => ['q', 'category', 'max', 'pincode', 'location'],
             'shops' => ['q', 'category', 'location'],
             'shop' => ['q', 'category', 'min', 'max'],
-            'orders' => ['status', 'mode', 'from', 'to'],
+            'orders' => ['status', 'mode', 'from', 'to', 'date'],
             'notifications' => ['filter'],
             'services' => ['category'],
             'payresult' => ['status', 'reason'],
@@ -34,6 +34,13 @@ return [
 
     // Seconds the standard dashboard is kept before it is read from the database again (0 = never cache).
     'dashboard_cache_seconds' => (int) env('TAKSH_DASHBOARD_CACHE', 60),
+
+    // true = the home is the app's common dashboard (Quick + Standard at the customer's location, Admin > App Dashboard, desktop
+    // sections); false = the older standard dashboard (rollback switch).
+    'common_home' => (bool) env('TAKSH_COMMON_HOME', true),
+
+    // Where "Get the app" / the Refer & Earn share text leads (same PLAY_STORE_URL taksh-admin reads).
+    'play_store_url' => env('PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=in.takshallinone.app'),
 
     // Where files a customer uploads (return photos) are stored. Point it at the SAME disk/bucket taksh-admin reads
     // (e.g. a shared s3/gcs disk); the default local "public" disk only works when admin reads that same folder.

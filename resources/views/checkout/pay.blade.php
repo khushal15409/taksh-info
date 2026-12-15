@@ -5,7 +5,7 @@
 
 @section('content')
 
-    @php($orders = route('profile', ['tab' => 'orders']))
+    @php($orders = route('orders'))
     <div class="max-w-md mx-auto bg-white rounded-3xl border border-orange-100 shadow-sm p-8 text-center space-y-4 fade-up">
         @if (! $orderId)
             <x-empty-state emoji="🧾" title="No order selected" text="Open an order from My Orders to pay for it." cta-label="My Orders" :cta-href="$orders" />

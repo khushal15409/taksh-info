@@ -15,7 +15,7 @@
         <div>
             <h4 class="font-bold mb-3 uppercase tracking-wider">Shop</h4>
             <ul class="space-y-2 text-gray-400">
-                @forelse ($footerCategories as $c)<li><a href="{{ route('listing', ['category' => $c['id']]) }}" class="hover:text-brand-500">{{ $c['name'] }}</a></li>@empty<li><a href="{{ route('listing') }}" class="hover:text-brand-500">All products</a></li>@endforelse
+                @forelse ($footerCategories as $c)<li><a href="{{ route('category', $c['id']) }}" class="hover:text-brand-500">{{ $c['name'] }}</a></li>@empty<li><a href="{{ route('listing') }}" class="hover:text-brand-500">All products</a></li>@endforelse
             </ul>
         </div>
         <div>

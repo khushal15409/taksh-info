@@ -24,6 +24,17 @@ class ServiceBookingQueryService
         return ServiceResource::collection($this->bookings->activeServices())->resolve();
     }
 
+    /**
+     * The services page, as the app's (GET /service/services?include_inactive=1): every service, the ones the admin switched off too -
+     * they are shown greyed out as "Currently unavailable" and cannot be opened.
+     */
+    public function listing(): array
+    {
+        return $this->bookings->allServices()
+            ->map(fn ($s) => ServiceResource::make($s)->resolve() + ['is_active' => (bool) $s->is_active])
+            ->values()->all();
+    }
+
     public function history(User $user, ?string $category, int $perPage): array
     {
         $page = $this->bookings->paginateForUser($user->id, $category, $perPage);

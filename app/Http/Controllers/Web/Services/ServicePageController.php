@@ -50,7 +50,7 @@ class ServicePageController extends WebController
 
         return $this->page('services.index', [
             'banners' => $this->serviceBanners(),
-            'services' => $this->query->catalog(),
+            'services' => $this->query->listing(),
             'category' => $category,
             'bookings' => $history ? (new LengthAwarePaginator($history['bookings'], $history['pagination']['total'], $history['pagination']['per_page'], $history['pagination']['current_page'], ['path' => route('services')]))->appends(\App\Support\FilterToken::pageQuery('services', $request)) : null,
             'courierBookings' => $user ? $this->courier->history($user, 5)['bookings'] : [],

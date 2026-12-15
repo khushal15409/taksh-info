@@ -6,6 +6,7 @@
 @section('content')
         <article class="max-w-3xl mx-auto bg-white rounded-3xl border border-orange-100 shadow-sm p-6 sm:p-10 space-y-6">
             <h1 class="text-3xl font-extrabold font-festive text-gray-900">Delete Account</h1>
+            <a href="{{ route('profile', ['tab' => 'delete']) }}" class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white font-bold text-xs px-5 py-3 rounded-xl"><i data-lucide="user-x" class="w-4 h-4"></i>Delete my account now</a>
             <section class="space-y-2"><h2 class="font-extrabold text-gray-900 text-base">How to request deletion</h2>
                 <p class="text-sm text-gray-600 leading-relaxed">To delete your TakshAllInOne account and associated data, email {{ config('taksh.support_email') }} from your registered email, or call {{ config('taksh.support_phone') }}, with the subject "Delete my account" and your registered mobile number.</p></section>
             <section class="space-y-2"><h2 class="font-extrabold text-gray-900 text-base">What gets deleted</h2>

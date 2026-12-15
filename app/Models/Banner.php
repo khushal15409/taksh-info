@@ -16,11 +16,17 @@ class Banner extends Model
     public const TYPE_STANDARD = 'standard';
     public const TYPE_QUICK = 'quick';
     public const TYPE_SERVICE = 'service';
-    public const TYPES = [self::TYPE_STANDARD, self::TYPE_QUICK, self::TYPE_SERVICE];
+    public const TYPE_SHOP = 'shop';   // the Shops pages' own banners (never on the homes)
+    public const TYPES = [self::TYPE_STANDARD, self::TYPE_QUICK, self::TYPE_SERVICE, self::TYPE_SHOP];
 
     public const DEVICE_DESKTOP = 'desktop';
     public const DEVICE_MOBILE = 'mobile';
     public const DEVICES = [self::DEVICE_DESKTOP, self::DEVICE_MOBILE];
+
+    public const MEDIA_IMAGE = 'image';
+    public const MEDIA_GIF = 'gif';
+    public const MEDIA_VIDEO = 'video';
+    public const MEDIA_TYPES = [self::MEDIA_IMAGE, self::MEDIA_GIF, self::MEDIA_VIDEO];
 
     /** Image size (px) set per device in taksh-admin. */
     public const SIZES = [
@@ -58,5 +64,23 @@ class Banner extends Model
     public function afterSection(): BelongsTo
     {
         return $this->belongsTo(AppDashboardSection::class, 'after_section_id');
+    }
+
+    /** Banners of one device (anything else reads as mobile, as in taksh-admin). */
+    public function scopeForDevice($query, $device)
+    {
+        return $query->where('banners.device_type', in_array($device, self::DEVICES, true) ? $device : self::DEVICE_MOBILE);
+    }
+
+    /** Picture, GIF or video (a video without a URL falls back to the picture). @return array{media_type: string, video_url: ?string} */
+    public function mediaFields(): array
+    {
+        $type = in_array($this->media_type, self::MEDIA_TYPES, true) ? $this->media_type : self::MEDIA_IMAGE;
+        $video = $type === self::MEDIA_VIDEO ? (trim((string) $this->video_url) ?: null) : null;
+        if ($type === self::MEDIA_VIDEO && $video === null) {
+            $type = self::MEDIA_IMAGE;
+        }
+
+        return ['media_type' => $type, 'video_url' => $video];
     }
 }

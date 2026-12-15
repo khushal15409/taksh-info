@@ -121,8 +121,8 @@ class CatalogPagesTest extends CatalogTestCase
         $this->dashboard->products[10] = [Make::product(1, ['name' => 'Chakki Atta'], [Make::variant(['id' => 11, 'price' => 200, 'customer_price' => 150])], [$this->img('https://cdn.test/p1.jpg')])];
 
         $this->get('/')->assertOk()
-            ->assertSee('Diwali Bonanza')->assertSee('/sales/9', false)                          // the top banner leads to its sale
-            ->assertSee('categories-grid', false)->assertSee('Fresh Fruit')->assertDontSee('12 items')->assertSee('/shop?category=5', false)
+            ->assertSee('Diwali Bonanza')->assertSee(route('products'), false)               // every banner opens All Products, as in the app
+            ->assertSee('categories-grid', false)->assertSee('Fresh Fruit')->assertDontSee('12 items')->assertSee(route('category', 5), false)
             ->assertSee('Trending Now')->assertSee('Chakki Atta')->assertSee('₹150')->assertSee('25% OFF')->assertSee('https://cdn.test/p1.jpg', false)
             ->assertSee('data-wish="1"', false)->assertSee('/product/1', false)
             ->assertSee('Mid offer')->assertDontSee('Loved by 1,00,000+ happy customers')->assertDontSee('Coming Soon')

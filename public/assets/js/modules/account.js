@@ -1,7 +1,7 @@
 /* Account hub (server-rendered): the parts that need a browser - the address form with its map. The order and return lists are rendered
    by the server. Old deep links like /profile#orders are sent to /profile?tab=orders. */
 ready(() => {
-    const tabs = ["profile", "addresses", "orders", "returns"], h = location.hash.replace("#", "");
+    const tabs = ["profile", "addresses", "orders", "returns", "coupons", "refer", "delete"], h = location.hash.replace("#", "");
     if (!new URLSearchParams(location.search).has("tab") && tabs.includes(h)) { location.replace(url("profile", { tab: h })); return; }
 
     document.addEventListener("click", e => {
@@ -15,4 +15,21 @@ ready(() => {
 ready(() => {
     const f = qs("form[data-auto-submit]");
     if (f) f.addEventListener("change", () => f.submit());
+});
+
+/* My Coupons / Refer & Earn: copy a code, share the referral text (the phone's share sheet when there is one). */
+ready(() => {
+    document.addEventListener("click", async e => {
+        const copy = e.target.closest("[data-copy]"), share = e.target.closest("[data-share-text]");
+        if (copy) {
+            try { await navigator.clipboard.writeText(copy.dataset.copy); toast("Copied: " + copy.dataset.copy); } catch (err) { toast("Could not copy - please copy it by hand", "error"); }
+        }
+        if (share) {
+            const text = share.dataset.shareText;
+            if (navigator.share) {
+                try { await navigator.share({ title: "Taksh All In One", text }); return; } catch (err) { if (err && err.name === "AbortError") return; }
+            }
+            try { await navigator.clipboard.writeText(text); toast("Invite message copied - paste it in WhatsApp or SMS"); } catch (err) { toast("Could not copy - please copy it by hand", "error"); }
+        }
+    });
 });

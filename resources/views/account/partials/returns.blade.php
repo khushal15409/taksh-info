@@ -10,7 +10,7 @@
             <x-status-badge :status="$r['status']" :label="$r['status_label']" class="!text-[11px] !px-2.5 !py-1" />
         </a>
     @empty
-        <x-empty-state emoji="↩️" title="No returns yet" text="Items you send back will be tracked here." cta-label="My Orders" :cta-href="route('profile', ['tab' => 'orders'])" />
+        <x-empty-state emoji="↩️" title="No returns yet" text="Items you send back will be tracked here." cta-label="My Orders" :cta-href="route('orders')" />
     @endforelse
 </div>
 <x-pagination :paginator="$returns" class="pt-5" />
