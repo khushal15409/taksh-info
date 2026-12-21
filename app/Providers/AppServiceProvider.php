@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Emails for vendors, orders, withdrawals... (see the list in MailEvents)
+        \App\Helpers\MailEvents::register();
+
         // @rupee($amount) -> ₹1,234   @rupee2($amount) -> ₹1,234.50 (same as the pages' money() / money2())
         \Illuminate\Support\Facades\Blade::directive('rupee', fn ($e) => "<?php echo e(\\App\\Helpers\\Rupee::format({$e})); ?>");
         \Illuminate\Support\Facades\Blade::directive('rupee2', fn ($e) => "<?php echo e(\\App\\Helpers\\Rupee::format({$e}, 2)); ?>");
