@@ -8,7 +8,7 @@
         <div>
             <p class="text-sm font-bold opacity-90">Invite friends to Taksh</p>
             <p class="text-2xl font-extrabold">@if ($r['reward_text'])Get a {{ $r['reward_text'] }}@else Share the love @endif</p>
-            <p class="text-xs opacity-90 mt-1">for every friend who joins with your code@if ($r['friend_reward_text']) - your friend gets a {{ $r['friend_reward_text'] }} too@endif.</p>
+            <p class="text-xs opacity-90 mt-1">for every friend who joins with your code{{ $r['friend_reward_text'] ? ' - your friend gets a '.$r['friend_reward_text'].' too' : '' }}.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <span class="bg-white/20 border border-white/40 border-dashed rounded-2xl px-5 py-3 font-mono text-xl font-extrabold tracking-widest">{{ $r['code'] }}</span>
@@ -17,6 +17,19 @@
             <a href="https://wa.me/?text={{ rawurlencode($r['share_text']) }}" target="_blank" rel="noopener" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-3 rounded-xl inline-flex items-center gap-1.5"><i data-lucide="message-circle" class="w-4 h-4"></i>WhatsApp</a>
         </div>
     </div>
+
+    @if ($r['can_apply_code'])
+        <form method="POST" action="{{ route('profile.referral-code') }}" data-lock class="rounded-3xl border border-dashed border-orange-300 bg-orange-50/50 p-5 mt-5 text-xs">
+            @csrf
+            <label for="ref-code" class="block text-sm font-extrabold text-gray-900">Have a referral code?</label>
+            <p id="ref-code-hint" class="text-gray-500 mt-0.5">Got a code from a friend? Enter it before your first order.</p>
+            <div class="flex flex-col sm:flex-row gap-2 mt-3">
+                <input id="ref-code" name="code" value="{{ old('code') }}" required maxlength="20" autocomplete="off" autocapitalize="characters" aria-describedby="ref-code-hint" class="field uppercase">
+                <button class="shrink-0 bg-brand-500 hover:bg-brand-600 text-white font-bold px-6 py-3 rounded-xl transition disabled:opacity-60">Apply code</button>
+            </div>
+            @error('code')<p class="text-red-500 mt-1">{{ $message }}</p>@enderror
+        </form>
+    @endif
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
         @foreach ([['Invited', $r['stats']['invited'], 'users'], ['Rewarded', $r['stats']['rewarded'], 'badge-check'], ['In review', $r['stats']['in_review'], 'hourglass'], [$r['reward_kind'] === 'points' ? 'Points earned' : 'Coupons earned', $r['reward_kind'] === 'points' ? rtrim(rtrim(number_format($r['stats']['points_earned'], 2, '.', ''), '0'), '.') : $r['stats']['coupons_earned'], 'gift']] as [$label, $value, $icon])
@@ -28,7 +41,7 @@
         <h3 class="font-extrabold text-gray-900 mb-3">How it works</h3>
         <ol class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-gray-600">
             <li class="rounded-2xl bg-orange-50/60 p-4"><b class="block text-gray-900 mb-1">1. Share your code</b>Send your invite to friends who are new to Taksh.</li>
-            <li class="rounded-2xl bg-orange-50/60 p-4"><b class="block text-gray-900 mb-1">2. Friend signs up</b>They enter your code when they log in to the Taksh app for the first time.</li>
+            <li class="rounded-2xl bg-orange-50/60 p-4"><b class="block text-gray-900 mb-1">2. Friend signs up</b>They enter your code when they log in to Taksh for the first time.</li>
             <li class="rounded-2xl bg-orange-50/60 p-4"><b class="block text-gray-900 mb-1">3. You both earn</b>Your reward is added once the referral is approved.</li>
         </ol>
     </div>

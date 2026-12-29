@@ -48,7 +48,7 @@
                 @endif
                 <div class="grid grid-cols-3 gap-3 text-center text-[11px] font-semibold text-gray-600">
                     <div class="bg-emerald-50 rounded-xl p-3"><i data-lucide="shield-check" class="w-5 h-5 mx-auto text-emerald-600 mb-1"></i>100% Genuine</div>
-                    <div class="bg-orange-50 rounded-xl p-3"><i data-lucide="refresh-cw" class="w-5 h-5 mx-auto text-brand-500 mb-1"></i>{{ $product['return_days'] }} Day Returns</div>
+                    <div class="bg-orange-50 rounded-xl p-3"><i data-lucide="refresh-cw" class="w-5 h-5 mx-auto text-brand-500 mb-1"></i>{{ $product['return_days'] > 0 ? $product['return_days'].' Day Returns' : 'No Returns' }}</div>
                     <div class="bg-sky-50 rounded-xl p-3"><i data-lucide="truck" class="w-5 h-5 mx-auto text-sky-600 mb-1"></i>Fast Delivery</div>
                 </div>
             </div>
@@ -105,7 +105,7 @@
 
                 <div class="border-t border-gray-100 pt-4 text-xs text-gray-500 space-y-1">
                     @if (! empty($product['vendor_name']))<p><strong>Seller:</strong> {{ $product['vendor_name'] }}@if (! empty($product['vendor_address'])) ({{ $product['vendor_address'] }})@endif</p>@endif
-                    <p><strong>Returns:</strong> {{ $product['return_days'] }} Days Easy Return Policy</p>
+                    <p><strong>Returns:</strong> {{ $product['return_days'] > 0 ? $product['return_days'].' Days Easy Return Policy' : 'This product cannot be returned' }}</p>
                     @if (! empty($product['origin']))<p><strong>Origin:</strong> {{ $product['origin'] }}</p>@endif
                 </div>
             </div>

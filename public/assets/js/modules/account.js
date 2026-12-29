@@ -1,7 +1,7 @@
 /* Account hub (server-rendered): the parts that need a browser - the address form with its map. The order and return lists are rendered
    by the server. Old deep links like /profile#orders are sent to /profile?tab=orders. */
 ready(() => {
-    const tabs = ["profile", "addresses", "orders", "returns", "coupons", "refer", "delete"], h = location.hash.replace("#", "");
+    const tabs = ["profile", "addresses", "orders", "returns", "coupons", "refer", "rate", "delete"], h = location.hash.replace("#", "");
     if (!new URLSearchParams(location.search).has("tab") && tabs.includes(h)) { location.replace(url("profile", { tab: h })); return; }
 
     document.addEventListener("click", e => {

@@ -6,8 +6,8 @@
 @section('content')
 
     @php
-        $phone = config('taksh.support_phone');
-        $email = config('taksh.support_email');
+        $phone = \App\Helpers\AppContact::get('phone');
+        $email = \App\Helpers\AppContact::get('email');
         $wa = 'https://wa.me/'.preg_replace('/\D/', '', $phone).'?text='.rawurlencode('Hi Taksh, I need help with my order.');
         $mail = 'mailto:'.$email.'?subject='.rawurlencode('Taksh support request');
         $cards = [

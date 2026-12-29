@@ -42,8 +42,6 @@ abstract class SupportFormRequest extends FormRequest
             'phone.required' => 'Enter a valid mobile number', 'phone.digits' => 'Enter a valid mobile number',
             'pincode.required' => 'Enter a valid 6-digit pincode', 'pincode.digits' => 'Enter a valid 6-digit pincode',
             'email.required' => 'Enter a valid email', 'email.email' => 'Enter a valid email',
-            'agree.accepted' => 'Please tick the box to continue', 'agree.required' => 'Please tick the box to continue',
-            'gstin.regex' => 'Enter a valid 15-character GSTIN or leave blank',
             '*.required' => 'This field is required',
         ];
     }

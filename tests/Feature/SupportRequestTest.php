@@ -45,7 +45,7 @@ class SupportRequestTest extends CatalogTestCase
     public function test_a_delivery_partner_application_is_public_and_validated(): void
     {
         $this->postJson('/delivery-boy/join-request', ['name' => 'Ravi', 'mobile' => '9123456780', 'email' => 'r@x.in', 'address' => 'Ahmedabad', 'pincode' => '380001', 'description' => 'Bike, full time'])->assertOk()
-            ->assertJsonPath('message', 'Delivery boy join request submitted successfully')->assertJsonPath('data.status', 'open');
+            ->assertJsonPath('message', 'Thank you! Your request has been received. The Taksh team will contact you soon.')->assertJsonPath('data.status', 'open');
         $this->assertSame('Ravi', $this->repo->joins[0]->name);
 
         $this->postJson('/delivery-boy/join-request', ['name' => 'Ravi', 'mobile' => '123'])->assertStatus(400)->assertJsonPath('success', false);

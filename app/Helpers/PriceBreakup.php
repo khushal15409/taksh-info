@@ -74,7 +74,7 @@ class PriceBreakup
             'gateway_fee' => $amounts['gateway_fee'],
             'gateway_fee_gst' => $amounts['gateway_fee_gst'],
             'return_charge' => round((float) ($product->return_charge ?? VendorCharges::value('default_return_charge')), 2),
-            'return_days' => (int) ($product->return_days ?: VendorCharges::value('default_return_days')),
+            'return_days' => (int) ($product->return_days ?? VendorCharges::value('default_return_days')),
             'actual_price' => $amounts['actual_price'],
             'gst_amount' => $amounts['gst_amount'],
             'commission_amount' => $amounts['commission_amount'],

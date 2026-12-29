@@ -178,9 +178,13 @@ const Addresses = (() => {
                 const { places } = await Api.placeSearch(q);
                 results.classList.remove("hidden");
                 results.innerHTML = places.length ? places.map((p, i) => `<button type="button" data-pick="${i}" class="block w-full text-left px-3 py-2 text-xs hover:bg-orange-50 border-b border-gray-50">${esc(p.display_name)}</button>`).join("") : `<p class="p-3 text-xs text-gray-400">No places found.</p>`;
-                results.onclick = ev => {
+                results.onclick = async ev => {
                     const b = ev.target.closest("[data-pick]"); if (!b) return;
-                    const p = places[Number(b.dataset.pick)];
+                    let p = places[Number(b.dataset.pick)];
+                    if (p.latitude == null) {
+                        b.disabled = true;
+                        try { p = (await Api.placeDetails(p.place_id)).place; } catch (err) { b.disabled = false; return toast(err.message, "error"); }
+                    }
                     results.classList.add("hidden"); map.setView([p.latitude, p.longitude], 17); setPoint(p.latitude, p.longitude, false); fillFrom(p);
                 };
             } catch (err) { toast(err.message, "error"); }

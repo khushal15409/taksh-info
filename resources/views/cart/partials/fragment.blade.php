@@ -25,8 +25,13 @@
                 <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-xs font-semibold text-emerald-900">⚡ Quick delivery: your order reaches you in about 30 minutes, to an address one of these shops serves.</div>
             @endif
 
+            @if ($blocked)
+                @php($first = array_key_first($blocked))
+                <x-go-live-notice :problem="$blocked[$first] + ['product_id' => collect($cart['items'])->firstWhere('id', $first)['product_id']]" />
+            @endif
+
             @foreach ($cart['items'] as $i)
-                <div class="cart-line {{ $i['in_stock'] ? '' : 'opacity-70' }}">
+                <div class="cart-line {{ $i['in_stock'] && ! isset($blocked[$i['id']]) ? '' : 'opacity-70' }}">
                     <a href="{{ route('product', ['id' => $i['product_id']]) }}" class="cart-line-media">
                         <span class="cart-badge {{ ! empty($i['is_express_30']) ? 'cart-badge-quick' : 'cart-badge-std' }}"><i data-lucide="{{ ! empty($i['is_express_30']) ? 'zap' : 'truck' }}" class="w-3 h-3"></i>{{ ! empty($i['is_express_30']) ? '30-Min' : 'Standard' }}</span>
                         <span class="pcard-img">
@@ -44,7 +49,7 @@
                             @if (! empty($i['vendor_name']))<span class="cart-chip cart-chip-soft"><i data-lucide="store" class="w-3 h-3"></i>{{ $i['vendor_name'] }}</span>@endif
                             @if (! empty($i['sku']))<span class="cart-chip cart-chip-soft">SKU: {{ $i['sku'] }}</span>@endif
                         </div>
-                        @if (! ($i['in_stock']))<p class="text-[11px] font-bold text-red-500">Currently unavailable - remove it to continue</p>@endif
+                        @if (! ($i['in_stock']))<p class="text-[11px] font-bold text-red-500">Currently unavailable - remove it to continue</p>@elseif (isset($blocked[$i['id']]))<p class="text-[11px] font-bold text-red-500">{{ $blocked[$i['id']]['message'] }}</p>@endif
                         <form method="POST" action="{{ route('cart.line.remove', $i['id']) }}" data-cart-form class="mt-auto">@csrf @method('DELETE')<input type="hidden" name="type" value="{{ $type }}"><button class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-400 hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Remove</button></form>
                     </div>
                     <div class="flex flex-col items-end justify-between gap-2">
@@ -85,7 +90,12 @@
                 @endisset
             </div>
 
-            <a href="{{ route('checkout', $isNormal ? [] : ['type' => '30_min']) }}" class="w-full bg-gradient-to-r from-brand-500 to-brand-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i>Proceed to Checkout</a>
+            {{-- a signed-in customer may still choose another saved address at checkout, which checks it again --}}
+            @if ($blocked && ! auth()->check())
+                <button type="button" disabled class="w-full bg-gray-200 text-gray-500 font-extrabold py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-not-allowed"><i data-lucide="lock" class="w-4 h-4"></i>Proceed to Checkout</button>
+            @else
+                <a href="{{ route('checkout', $isNormal ? [] : ['type' => '30_min']) }}" class="w-full bg-gradient-to-r from-brand-500 to-brand-600 hover:brightness-110 text-white font-extrabold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i>Proceed to Checkout</a>
+            @endif
         </aside>
     </div>
 @endif

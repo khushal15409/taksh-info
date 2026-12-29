@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\WalletWithdrawalRequest;
 use App\Repositories\Contracts\WalletRepositoryInterface;
 use App\Http\Resources\Wallet\WalletTransactionResource;
+use App\Services\Account\ReferralService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -17,7 +18,10 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 class WalletService
 {
-    public function __construct(private readonly WalletRepositoryInterface $wallet) {}
+    public function __construct(
+        private readonly WalletRepositoryInterface $wallet,
+        private readonly ReferralService $referrals,
+    ) {}
 
     /** @return array<string, mixed> */
     public function summary(User $user): array
@@ -25,6 +29,7 @@ class WalletService
         $balance = $this->wallet->balance($user->id);
         $pending = $this->wallet->pendingWithdrawalPoints($user->id);
         $available = round(max(0, $balance - $pending), 2);
+        $withdrawable = round(max(0, $available - $this->referrals->lockedPoints($user->id)), 2);
 
         $rate = (float) config('wallet.rupees_per_point', 1);
         $divisor = (int) config('wallet.order_reward_divisor', 100);
@@ -35,6 +40,8 @@ class WalletService
             'pending_withdrawal_points' => $pending,
             'available_points' => $available,
             'available_rupees_equivalent' => round($available * $rate, 2),
+            'withdrawable_points' => $withdrawable,
+            'withdrawable_rupees_equivalent' => round($withdrawable * $rate, 2),
             'min_withdrawal_points' => (int) config('wallet.min_withdrawal_points', 100),
             'rupees_per_point' => $rate,
             'order_reward' => [
@@ -57,7 +64,7 @@ class WalletService
     }
 
     /**
-     * Ask for a payout of points (at least the minimum, no more than what is available) to one of the customer's bank accounts.
+     * Ask for a payout of points (at least the minimum, no more than what may be withdrawn) to one of the customer's bank accounts.
      *
      * @return array<string, mixed> the new request
      */
@@ -74,9 +81,9 @@ class WalletService
             // one customer's withdrawals are handled one after the other, so the same points cannot be promised twice
             $this->wallet->lockWallet($user->id);
 
-            $available = max(0, $this->wallet->balance($user->id) - $this->wallet->pendingWithdrawalPoints($user->id));
+            $withdrawable = max(0, $this->wallet->balance($user->id) - $this->wallet->pendingWithdrawalPoints($user->id) - $this->referrals->lockedPoints($user->id));
 
-            if ($points > round($available, 2)) {
+            if ($points > round($withdrawable, 2)) {
                 throw new CartProblemException('api.wallet_insufficient_points', 422);
             }
 

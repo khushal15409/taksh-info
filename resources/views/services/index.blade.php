@@ -8,8 +8,8 @@
     @php
         $tints = ['bg-purple-100', 'bg-blue-100', 'bg-emerald-100', 'bg-orange-100', 'bg-pink-100', 'bg-sky-100'];
         $tabs = ['' => 'All', 'pending' => 'Pending', 'upcoming' => 'Upcoming', 'active' => 'Active', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
-        $phone = config('taksh.support_phone');
-        $email = config('taksh.support_email');
+        $phone = \App\Helpers\AppContact::get('phone');
+        $email = \App\Helpers\AppContact::get('email');
         // the app's ServiceCardStyle.forSlug: colours and icon by a part of the service's slug
         $serviceStyle = function (string $slug): array {
             $styles = [
@@ -37,9 +37,7 @@
         <h1 class="text-[22px] md:text-2xl font-black text-[#121212] text-center">Services</h1>
 
         @if ($banners)
-            <div class="space-y-4">
-                @foreach ($banners as $b)<a href="{{ route('services') }}" class="banner-frame rounded-[20px] shadow-card"><img src="{{ $b['image_url'] }}" alt="{{ $b['title'] ?? 'Service offer' }}" loading="lazy"></a>@endforeach
-            </div>
+            <x-banner-carousel :banners="$banners" :href="route('services')" />
         @endif
 
         {{-- every service, as the app lists them: a switched-off one is greyed out, says "Currently unavailable" and does not open --}}
@@ -139,7 +137,7 @@
             <div class="grid md:grid-cols-3 gap-5 max-w-4xl mx-auto w-full">
                 <div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-3xl mb-2">📞</div><div class="font-bold text-sm">Call us</div><div class="text-xs text-gray-500 mt-1">{{ $phone }}</div></div>
                 <div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-3xl mb-2">✉️</div><div class="font-bold text-sm">Email</div><div class="text-xs text-gray-500 mt-1">{{ $email }}</div></div>
-                <div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-3xl mb-2">📍</div><div class="font-bold text-sm">Visit</div><div class="text-xs text-gray-500 mt-1">{{ config('taksh.support_address') }}</div></div>
+                <div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-3xl mb-2">📍</div><div class="font-bold text-sm">Visit</div><div class="text-xs text-gray-500 mt-1">{{ \App\Helpers\AppContact::get('address') }}</div></div>
             </div>
             <div class="max-w-3xl mx-auto w-full space-y-3">
                 @foreach ($faqs as $f)

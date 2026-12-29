@@ -17,6 +17,7 @@ class VerifyOtpRequest extends ApiFormRequest
         return [
             'mobile' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
             'otp' => ['required', 'string', 'regex:/^[0-9]+$/', 'max:10'],
+            'referral_code' => ['nullable', 'string', 'max:20'],
             'guest_token' => ['nullable', 'string', 'max:255'],
         ];
     }

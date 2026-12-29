@@ -24,9 +24,9 @@
                 @php($sorted = collect($addresses)->sortBy(fn ($a) => (int) $selectedAddress === $a['id'] ? 0 : 1)->values())
                 <div id="address-list" class="space-y-3">
                     @forelse ($sorted as $a)
-                        @php($ok = ! $quick || ($serviceable[$a['id']] ?? false))
+                        @php($ok = ! isset($blocked[$a['id']]) && (! $quick || ($serviceable[$a['id']] ?? false)))
                         @php($isSel = (int) $selectedAddress === $a['id'])
-                        <label data-address-card class="block p-4 rounded-2xl border-2 transition {{ $ok ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed' }} {{ $isSel ? 'border-brand-500 bg-orange-50/40' : 'border-gray-200 '.($ok ? 'hover:border-brand-500/50' : '') }}" @if (! $isSel) hidden @endif>
+                        <label data-address-card class="block p-4 rounded-2xl border-2 transition {{ $ok ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed' }} {{ $isSel ? 'border-brand-500 bg-orange-50/40' : 'border-gray-200 '.($ok ? 'hover:border-brand-500/50' : '') }}" @if (! $isSel && $selectedAddress) hidden @endif>
                             <div class="flex justify-between items-start gap-3">
                                 <div class="flex gap-3">
                                     <input type="radio" name="address_id" value="{{ $a['id'] }}" class="accent-brand-500 mt-1" @checked($isSel) @disabled(! $ok)>
@@ -35,7 +35,7 @@
                                         <h4 class="font-bold text-sm text-gray-800 mt-2">{{ $a['name'] }}</h4>
                                         <p class="text-xs text-gray-500 mt-1">{{ collect([$a['address_line_1'], $a['address_line_2'], $a['area'], $a['city'], $a['state']])->filter()->implode(', ') }} - {{ $a['pincode'] }}</p>
                                         <p class="text-xs text-gray-500 mt-0.5">Phone: {{ $a['mobile'] }}</p>
-                                        @if (! $ok)<p class="text-[11px] text-amber-700 font-semibold mt-1">30-minute delivery is not available at this address.</p>@endif
+                                        @if (! $ok)<p class="text-[11px] text-amber-700 font-semibold mt-1">{{ $blocked[$a['id']] ?? '30-minute delivery is not available at this address.' }}</p>@endif
                                     </div>
                                 </div>
                                 <button type="button" data-address-edit='@json($a)' class="text-xs font-bold text-brand-600 hover:underline">Edit</button>
@@ -81,7 +81,7 @@
                 @endforeach
             </div>
             @include('checkout.partials.bill')
-            <button id="place-order" @disabled($unavailable || ! $addresses || ! $methods || ($quick && ! in_array(true, $serviceable, true))) class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-50"><i data-lucide="check-circle" class="w-5 h-5"></i><span>Confirm Order</span></button>
+            <button id="place-order" @disabled($unavailable || ! $addresses || ! $methods || ! $selectedAddress) class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-50"><i data-lucide="check-circle" class="w-5 h-5"></i><span>Confirm Order</span></button>
             @if ($buy)<a href="{{ route('product', ['id' => $cart['items'][0]['product_id'], 'variant' => $buy['variant_id']]) }}" class="block text-center text-xs font-bold text-gray-500 hover:text-brand-600">← Back to product</a>@else<a href="{{ route('cart', ['type' => $type]) }}" class="block text-center text-xs font-bold text-gray-500 hover:text-brand-600">← Back to cart</a>@endif
         </aside>
     </form>

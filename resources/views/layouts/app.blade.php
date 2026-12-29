@@ -26,6 +26,7 @@
 <body class="font-sans antialiased text-[#121212] min-h-screen flex flex-col selection:bg-brand-500 selection:text-white pb-[68px] md:pb-0" data-root="{{ url('/') }}/" data-page="@yield('page', 'home')" data-quick="{{ request()->routeIs('listing') && request()->query('quick') === '1' ? 1 : 0 }}" data-version="{{ config('taksh.version') }}" data-cart-count="{{ $headerState['cart_count'] }}" data-cart-total="{{ $headerState['cart_total'] }}" data-wish-ids="{{ json_encode($headerState['wish_ids']) }}" data-otp-length="{{ \App\Helpers\Otp::length() }}" data-user="{{ $authUser ? json_encode(\Illuminate\Support\Arr::only($authUser, ['name', 'mobile'])) : '' }}">
 
     @include('layouts.partials.header')
+    @if ($festival)<x-festival-toran :festival="$festival" :home="request()->routeIs('home')" />@endif
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 pt-5 pb-8">
 @yield('content')
@@ -43,6 +44,7 @@
     <script src="{{ \App\Helpers\Asset::v('assets/js/addresses.js') }}"></script>
     <script src="{{ \App\Helpers\Asset::v('assets/js/i18n-hi.js') }}"></script>
     <script src="{{ \App\Helpers\Asset::v('assets/js/ui.js') }}"></script>
+    <script src="{{ \App\Helpers\Asset::v('assets/js/go-live.js') }}"></script>
     <script src="{{ \App\Helpers\Asset::v('assets/js/modules/components.js') }}"></script>
     @stack('scripts')
     <x-flash />

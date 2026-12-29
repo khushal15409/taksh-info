@@ -11,7 +11,7 @@
         $n = fn ($v) => number_format((float) $v, 2) === number_format((int) $v, 2) ? number_format((int) $v) : rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
         $pretty = fn ($s) => \Illuminate\Support\Str::of((string) $s)->replace('_', ' ')->title();
         $sources = ['order_reward' => 'Order reward', 'refund' => 'Refund', 'withdrawal' => 'Withdrawal'];
-        $canWithdraw = $banks && $summary['available_points'] >= $summary['min_withdrawal_points'];
+        $canWithdraw = $banks && $summary['withdrawable_points'] >= $summary['min_withdrawal_points'];
     @endphp
     <div class="max-w-5xl mx-auto space-y-6">
         <h1 class="text-2xl font-extrabold text-gray-900">My Wallet</h1>
@@ -20,12 +20,13 @@
             <div class="absolute -right-4 -bottom-8 text-[9rem] opacity-15 select-none">👛</div>
             <div class="relative sm:col-span-2">
                 <p class="text-xs uppercase tracking-widest text-orange-100 font-bold">Available to withdraw</p>
-                <p class="text-4xl font-extrabold font-festive mt-1">{{ $n($summary['available_points']) }} <span class="text-base font-bold text-orange-100">points</span></p>
-                <p class="text-xs text-orange-100 mt-1">≈ @rupee2($summary['available_rupees_equivalent']) • 1 point = ₹{{ $n($summary['rupees_per_point']) }} • Minimum withdrawal {{ $summary['min_withdrawal_points'] }} points</p>
+                <p class="text-4xl font-extrabold font-festive mt-1">{{ $n($summary['withdrawable_points']) }} <span class="text-base font-bold text-orange-100">points</span></p>
+                <p class="text-xs text-orange-100 mt-1">≈ @rupee2($summary['withdrawable_rupees_equivalent']) • 1 point = ₹{{ $n($summary['rupees_per_point']) }} • Minimum withdrawal {{ $summary['min_withdrawal_points'] }} points</p>
             </div>
             <div class="relative text-xs space-y-1 text-orange-50">
                 <div>Balance: <b>{{ $n($summary['balance_points']) }}</b> pts</div>
                 <div>Pending withdrawals: <b>{{ $n($summary['pending_withdrawal_points']) }}</b> pts</div>
+                @if ($summary['available_points'] > $summary['withdrawable_points'])<div>Referral points, not withdrawable yet: <b>{{ $n($summary['available_points'] - $summary['withdrawable_points']) }}</b> pts</div>@endif
                 <div class="text-orange-100/90 pt-1">🎁 Earn {{ str_replace('order_total_rupees', 'order total', $summary['order_reward']['points_formula']) }} on delivered orders. {{ $summary['order_reward']['example'] }}</div>
             </div>
         </section>
@@ -43,7 +44,7 @@
                     </div>
                     <div>
                         <label class="font-bold text-gray-500" for="w-points">Points to withdraw</label>
-                        <input id="w-points" name="points" type="number" value="{{ old('points') }}" min="{{ $summary['min_withdrawal_points'] }}" max="{{ $summary['available_points'] }}" step="1" class="field mt-1" placeholder="Min {{ $summary['min_withdrawal_points'] }}">
+                        <input id="w-points" name="points" type="number" value="{{ old('points') }}" min="{{ $summary['min_withdrawal_points'] }}" max="{{ $summary['withdrawable_points'] }}" step="1" class="field mt-1" placeholder="Min {{ $summary['min_withdrawal_points'] }}">
                     </div>
                     <button @disabled(! $canWithdraw) class="w-full bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-bold py-3 rounded-2xl transition">Request Withdrawal</button>
                 </form>

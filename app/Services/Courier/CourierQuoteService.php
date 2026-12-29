@@ -27,6 +27,14 @@ class CourierQuoteService
         return CourierPricing::toPaise($rupees);
     }
 
+    /** The admin can switch courier booking off: then nothing is quoted or booked. */
+    public function assertServiceOn(): void
+    {
+        if ($this->bookings->courierDisabled()) {
+            throw new ServiceProblemException('Service is currently unavailable.', 400);
+        }
+    }
+
     /** Neither the admin's service_charge nor the fallback set (or invalid) is an error, never a default. */
     public function platformChargePaise(): int
     {
@@ -47,6 +55,8 @@ class CourierQuoteService
      */
     public function quote(array $v): array
     {
+        $this->assertServiceOn();
+
         if (! empty($v['pickup_pincode']) && ! empty($v['delivery_pincode'])) {
             try {
                 $result = $this->options($v['pickup_pincode'], $v['delivery_pincode'], (float) $v['weight_grams'], (float) $v['length'], (float) $v['width'], (float) $v['height'], $v['dimension_unit']);

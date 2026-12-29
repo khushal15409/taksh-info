@@ -4,6 +4,7 @@ namespace App\Services\Account;
 
 use App\Models\BusinessSetting;
 use App\Models\User;
+use App\Models\WalletTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * The app's Refer & Earn screen (taksh-admin's Api\ReferralController@show, GET /referral): my code, the share text, what I and my
  * friend get, my referrals. The code is made the first time it is asked for, exactly as taksh-admin makes it ("TK" + 6 characters).
- * Applying a code and paying rewards stay in taksh-admin (login / order flow).
+ * Entering a friend's code is ReferralCodeService; rewards are paid by taksh-admin.
  */
 class ReferralService
 {
@@ -27,11 +28,13 @@ class ReferralService
 
     public const TYPE_REFERRER = 'referrer';
 
+    public const WALLET_SOURCE = 'referral_bonus';
+
     private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     public const DEFAULT_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=in.takshallinone.app';
 
-    /** taksh-admin's App\Helpers\ReferralSettings::DEFAULTS (only what this screen reads). */
+    /** taksh-admin's App\Helpers\ReferralSettings::DEFAULTS (only what this site reads). */
     public const DEFAULTS = [
         'referral_enabled' => '0',
         'referral_referrer_bonus' => '50',
@@ -42,6 +45,12 @@ class ReferralService
         'referral_coupon_type' => 'flat',
         'referral_coupon_value' => '50',
         'referral_referred_coupon_value' => '50',
+        'referral_withdrawable' => '0',
+        'referral_lock_days' => '30',
+        'referral_max_per_referrer' => '0',
+        'referral_max_per_ip_day' => '5',
+        'referral_max_per_referrer_day' => '10',
+        'referral_apply_window_hours' => '48',
     ];
 
     public static function settings(): array
@@ -53,6 +62,29 @@ class ReferralService
         }
 
         return array_merge(self::DEFAULTS, array_filter($saved, fn ($v) => $v !== null));
+    }
+
+    /**
+     * Referral points that may not be withdrawn yet: all of them while the admin keeps referral points non-withdrawable, otherwise those
+     * younger than the lock days (taksh-admin's ReferralService::lockedPoints). 0 when that cannot be read, so the wallet keeps working.
+     */
+    public function lockedPoints(int $userId): float
+    {
+        try {
+            $s = self::settings();
+            $credits = WalletTransaction::where('user_id', $userId)->where('source', self::WALLET_SOURCE)->where('type', 'credit')->where('status', 'completed');
+            if ($s['referral_withdrawable'] === '1') {
+                $days = max(0, (int) $s['referral_lock_days']);
+                if ($days === 0) {
+                    return 0.0;
+                }
+                $credits->where('created_at', '>', now()->subDays($days));
+            }
+
+            return round((float) $credits->sum('amount'), 2);
+        } catch (\Throwable) {
+            return 0.0;
+        }
     }
 
     public static function tablesReady(): bool
@@ -187,6 +219,14 @@ class ReferralService
         }
 
         return $v.' points';
+    }
+
+    /** Hash of the last 10 digits of a mobile number, the one taksh-admin keeps in referral_claims and offer_redemptions. */
+    public static function mobileHash(?string $mobile): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $mobile);
+
+        return strlen($digits) < 10 ? null : hash_hmac('sha256', substr($digits, -10), 'taksh-referral-mobile');
     }
 
     public static function maskName(?string $name): string

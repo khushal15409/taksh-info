@@ -22,6 +22,8 @@
                     @include('account.partials.coupons')
                 @elseif ($tab === 'refer')
                     @include('account.partials.refer')
+                @elseif ($tab === 'rate')
+                    @include('account.partials.rate')
                 @elseif ($tab === 'delete')
                     @include('account.partials.delete')
                 @else

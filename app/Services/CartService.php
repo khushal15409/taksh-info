@@ -32,14 +32,14 @@ class CartService
         private readonly GuestCartSession $guest,
         private readonly \App\Services\Quick\QuickAvailability $quick,
         private readonly DeliveryBillService $delivery,
+        private readonly GoLiveService $goLive,
     ) {}
 
     // ---------------------------------------------------------------- add (D2)
 
     /** @return array{cart: array, guest_token: ?string} */
     /**
-     * @param  array{pincode: ?string, latitude: ?float, longitude: ?float}|null  $where  the place a Quick product is for (checked when it is known;
-     *                                                                                  the order checks it again either way)
+     * @param  array{pincode: ?string, latitude: ?float, longitude: ?float}|null  $where  the customer's delivery place (the order checks it again)
      */
     public function add(CartOwner $owner, int $variantId, int $qty, ?string $deliveryType = null, ?array $where = null): array
     {
@@ -50,6 +50,10 @@ class CartService
         // A product only goes into the bucket its own delivery type belongs to, never silently into the other one.
         if (DeliveryBucket::given($deliveryType) && DeliveryBucket::isQuick($deliveryType) !== $productIsQuick) {
             throw CartProblemException::bucketMismatch($productIsQuick);
+        }
+
+        if ($where && $problem = $this->goLive->problem($product, $where)) {
+            throw CartProblemException::goLive($problem, $product?->id);
         }
 
         // a Quick product is only added for a place a shop serves with stock to give, just as in the app

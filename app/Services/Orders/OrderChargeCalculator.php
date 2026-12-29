@@ -6,13 +6,18 @@ use App\Helpers\AppCharges;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Services\CouponService;
+use App\Services\OfferService;
 use App\Services\PricingService;
 use Illuminate\Support\Collection;
 
 /** The extra charges and money summary of an order, always worked out on the server (never taken from the request). */
 class OrderChargeCalculator
 {
-    public function __construct(private readonly CouponService $coupons, private readonly PricingService $pricing) {}
+    public function __construct(
+        private readonly CouponService $coupons,
+        private readonly PricingService $pricing,
+        private readonly OfferService $offers,
+    ) {}
 
     /**
      * Platform / quick-delivery fee (once per basket) and the coupon discount, mirroring the cart bill. A coupon charge is
@@ -67,11 +72,7 @@ class OrderChargeCalculator
      */
     public function basketCouponShares(Cart $cart, Collection $byVendor, int $userId): ?array
     {
-        $subtotals = $byVendor->map(fn ($items) => round($items->sum(function ($item) {
-            $variant = $item->productVariant;
-
-            return round($this->pricing->calculateCheckoutPrice($variant->product, $variant)['final_sell_price'] * $item->qty, 2);
-        }), 2));
+        $subtotals = $this->vendorSubtotals($byVendor);
         $basketTotal = round($subtotals->sum(), 2);
 
         $result = $this->coupons->resolve($cart->coupon_code, $userId, $basketTotal);
@@ -80,14 +81,77 @@ class OrderChargeCalculator
         }
 
         $total = round((float) $result['discount_amount'], 2);
-        $shares = ['_total' => $total];
-        $given = 0.0;
+
+        return ['_total' => $total] + array_map(
+            fn ($share) => ['coupon' => $result['coupon'], 'discount_amount' => $share],
+            $this->splitByItems($total, $subtotals),
+        );
+    }
+
+    /**
+     * The basket's offers, judged once on the whole basket as the cart shows them: the discount is split between the vendor orders
+     * like the coupon, free delivery is worked out on each order's own fees (offerLines).
+     *
+     * @param  Collection<int, Collection>  $byVendor  cart lines grouped by vendor id
+     * @param  array|null  $couponShares  basketCouponShares() of a basket with several shops, null for one shop
+     * @return array{discount: ?array, shares: array<int, float>, free_delivery: ?\App\Models\Offer}
+     */
+    public function offerPlan(Cart $cart, Collection $byVendor, int $userId, bool $couponApplies, ?array $couponShares): array
+    {
+        if (! $this->offers->tablesReady()) {
+            return ['discount' => null, 'shares' => [], 'free_delivery' => null];
+        }
+
+        $subtotals = $this->vendorSubtotals($byVendor);
+        $basketTotal = round($subtotals->sum(), 2);
+
+        // what the coupon takes, so an offer never takes more than what is left
+        $couponDiscount = $couponShares !== null ? (float) ($couponShares['_total'] ?? 0) : 0.0;
+        if ($couponShares === null && $couponApplies) {
+            $couponDiscount = (float) $this->coupons->resolve($cart->coupon_code, $userId, $basketTotal)['discount_amount'];
+        }
+
+        $benefits = $this->offers->benefits($userId, $basketTotal, $couponDiscount);
+
+        return $benefits + ['shares' => $benefits['discount'] ? $this->splitByItems($benefits['discount']['amount'], $subtotals) : []];
+    }
+
+    /** One vendor order's offer lines, by offer id. $charges: everything else billed on that order, delivery included. */
+    public function offerLines(array $plan, int $vendorId, array $charges): array
+    {
+        $lines = [];
+        if (($plan['shares'][$vendorId] ?? 0) > 0) {
+            $offer = $plan['discount']['offer'];
+            $lines[$offer->id] = OfferService::discountLine($offer, $plan['shares'][$vendorId]);
+        }
+        if ($plan['free_delivery'] && $line = OfferService::freeDeliveryLine($plan['free_delivery'], $charges)) {
+            $lines[$plan['free_delivery']->id] = $line;
+        }
+
+        return $lines;
+    }
+
+    /** What the items of each shop cost: vendor id => rupees. */
+    private function vendorSubtotals(Collection $byVendor): Collection
+    {
+        return $byVendor->map(fn ($items) => round($items->sum(function ($item) {
+            $variant = $item->productVariant;
+
+            return round($this->pricing->calculateCheckoutPrice($variant->product, $variant)['final_sell_price'] * $item->qty, 2);
+        }), 2));
+    }
+
+    /** A basket discount shared between the shops in proportion to their items; the last one takes the rounding. @return array<int, float> */
+    private function splitByItems(float $total, Collection $subtotals): array
+    {
+        $basketTotal = $subtotals->sum();
         $lastVendor = $subtotals->keys()->last();
+        $given = 0.0;
+        $shares = [];
 
         foreach ($subtotals as $vendorId => $subtotal) {
-            $share = $vendorId === $lastVendor ? round($total - $given, 2) : round($total * $subtotal / $basketTotal, 2);
-            $given = round($given + $share, 2);
-            $shares[$vendorId] = ['coupon' => $result['coupon'], 'discount_amount' => $share];
+            $shares[$vendorId] = $vendorId === $lastVendor ? round($total - $given, 2) : round($total * $subtotal / $basketTotal, 2);
+            $given = round($given + $shares[$vendorId], 2);
         }
 
         return $shares;
@@ -123,7 +187,7 @@ class OrderChargeCalculator
             'taksh_charge_total' => round($taksh, 2),
             'platform_fee' => $chargeOf('platform'),
             'quick_delivery_fee' => $chargeOf('quick_delivery'),
-            'discount_total' => round(abs($chargeOf('coupon')), 2),
+            'discount_total' => round(abs($chargeOf('coupon')) + abs($chargeOf(OfferService::LINE_DISCOUNT)) + abs($chargeOf(OfferService::LINE_FREE_DELIVERY)), 2),
             'grand_total' => round($grandTotal, 2),
         ];
     }

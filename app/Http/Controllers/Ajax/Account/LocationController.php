@@ -8,6 +8,7 @@ use App\Http\Requests\Account\PlaceSearchRequest;
 use App\Services\Location\PlaceLookup;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /** The map's place search and reverse lookup (the paths the Taksh app lists: /location/search, /geocode, /reverse-geocode). */
 class LocationController extends Controller
@@ -26,8 +27,20 @@ class LocationController extends Controller
     public function geocode(PlaceSearchRequest $request): JsonResponse
     {
         $place = $this->places->search($request->validated('q'), 1)[0] ?? null;
+        if ($place && ! isset($place['latitude'])) {
+            $place = $this->places->details($place['place_id']);
+        }
 
         return $place ? $this->success(['place' => $place], 'Place found') : $this->error('No place found for this address', 404);
+    }
+
+    /** POST /location/details {place_id} - the coordinates and address of a picked suggestion */
+    public function details(Request $request): JsonResponse
+    {
+        $request->validate(['place_id' => ['required', 'string', 'max:300', 'regex:/^[A-Za-z0-9_-]+$/']]);
+        $place = $this->places->details($request->input('place_id'));
+
+        return $place ? $this->success(['place' => $place], 'Place found') : $this->error('Place details are not available.', 404);
     }
 
     /** GET /location/reverse-geocode?latitude=&longitude= - the address at a point */

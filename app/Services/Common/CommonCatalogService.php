@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Repositories\Contracts\ProductSearchRepositoryInterface;
 use App\Repositories\Contracts\SettingRepositoryInterface;
+use App\Repositories\Eloquent\CatalogRepository;
 use App\Services\Marketplace\ServiceBookingQueryService;
 use App\Services\MediaUrlService;
 use App\Services\ShopService;
@@ -136,8 +137,10 @@ class CommonCatalogService
     /**
      * Paginated listing (category screen, shop screen). A parent category also lists its sub-categories' products.
      * Quick products first, then the nearest seller, then newest first. Items are cards.
+     *
+     * @param  array{category_ids?: int[], min?: ?int, max?: ?int}  $filters  the shop page's own filters
      */
-    public function products(LocationContext $ctx, ?int $categoryId = null, ?int $vendorId = null, ?string $search = null, int $limit = 20, ?int $page = null): LengthAwarePaginator
+    public function products(LocationContext $ctx, ?int $categoryId = null, ?int $vendorId = null, ?string $search = null, int $limit = 20, ?int $page = null, array $filters = []): LengthAwarePaginator
     {
         $query = Product::query()->with(ProductVariantResolver::cardRelations());
         $this->resolver->visible($query, $ctx);
@@ -148,6 +151,15 @@ class CommonCatalogService
         }
         if ($vendorId) {
             $query->where('products.vendor_id', $vendorId);
+        }
+        if (! empty($filters['category_ids'])) {
+            $query->whereIn('products.category_id', $filters['category_ids']);
+        }
+        if (! empty($filters['min']) || ! empty($filters['max'])) {
+            // judged on the same active variant, at the price the customer pays
+            $query->whereHas('variants', fn ($q) => $q->where('status', 'active')
+                ->when($filters['min'] ?? null, fn ($v, $min) => $v->whereRaw(CatalogRepository::payablePriceSql().' >= ?', [$min]))
+                ->when($filters['max'] ?? null, fn ($v, $max) => $v->whereRaw(CatalogRepository::payablePriceSql().' <= ?', [$max])));
         }
         $search = trim((string) $search);
         if ($search !== '') {
@@ -220,7 +232,7 @@ class CommonCatalogService
         if ($picked === AppDashboardSection::CONTENT_SHOPS) {
             $ids = DB::table('shop_section_mappings')->where('section_id', $section->id)->orderBy('sort_order')->orderBy('id')->pluck('vendor_id')->map(fn ($i) => (int) $i)->all();
 
-            return ['shops', [], ['shops' => $this->shops->byIds($ids)]];
+            return ['shops', [], ['shops' => $this->shops->byIds($ids, $ctx)]];
         }
         if ($picked === AppDashboardSection::CONTENT_BANNERS) {
             $ids = DB::table('banner_section_mappings')->where('section_id', $section->id)->orderBy('id')->pluck('banner_id')->map(fn ($i) => (int) $i)->all();

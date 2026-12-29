@@ -18,6 +18,7 @@ class BannerResource extends ApiResource
             'title' => $this->title,
             'description' => $this->description,
             'image_url' => $this->image_url,
+            ...$this->mediaFields(),
             'redirect_type' => $this->redirect_type,
             'redirect_id' => $this->redirect_id,
             'redirect_url' => $this->redirect_url,

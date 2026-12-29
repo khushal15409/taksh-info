@@ -127,7 +127,7 @@ class CatalogService
                 'sale_id' => $sale ? $sale['sale_id'] : null,
             ] : ['original_price' => 0, 'sale_price' => 0, 'discount_label' => null, 'sale_id' => null],
             'in_stock' => $this->anyInStock($rows),
-            'return_days' => (int) ($product->return_days ?: \App\Helpers\VendorCharges::value('default_return_days')),
+            'return_days' => (int) ($product->return_days ?? \App\Helpers\VendorCharges::value('default_return_days')),
         ])->resolve();
     }
 

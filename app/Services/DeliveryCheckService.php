@@ -20,6 +20,7 @@ class DeliveryCheckService
         private readonly DeliveryCheckRepositoryInterface $delivery,
         private readonly QuickAvailability $quick,
         private readonly CartCatalogRepositoryInterface $stock,
+        private readonly GoLiveService $goLive,
     ) {}
 
     /** @return array<string, mixed> */
@@ -51,6 +52,13 @@ class DeliveryCheckService
             return $respond(false, 'api.delivery_check_vendor_unavailable');
         }
 
+        // Go Live: a pincode admin has not opened (or a shop not selling there) is not deliverable, even without a service area
+        $here = $where && ($where['pincode'] ?? null) === $pincode ? $where : [];
+        $live = $this->goLive->problem($product, ['pincode' => $pincode] + $here);
+        if ($live && in_array($live['code'], [GoLiveService::INVALID_PINCODE, GoLiveService::PINCODE_NOT_LIVE, GoLiveService::VENDOR_NOT_SELLING_HERE], true)) {
+            return $respond(false, $live['message'], $vendor, ['go_live_code' => $live['code'], 'go_live_enforced' => $live['go_live_enforced']]);
+        }
+
         if ($quick) {
             // Quick serves a radius around the shop, not pincodes: judge it where the customer is, else at the pincode's own position
             [$lat, $lng] = $where && ($where['pincode'] ?? null) === $pincode ? [$where['latitude'], $where['longitude']] : [null, null];
@@ -72,11 +80,13 @@ class DeliveryCheckService
         }
 
         if (! $vendor->servesPincode($pincode)) {
-            return $respond(
-                false,
-                $this->delivery->activePincode($pincode) ? 'api.delivery_check_not_mapped' : 'api.delivery_check_pincode_unknown',
-                $vendor
-            );
+            $why = match (true) {
+                ! $vendor->sellsInStateOf($pincode) => 'api.delivery_check_other_state',
+                (bool) $this->delivery->activePincode($pincode) => 'api.delivery_check_not_mapped',
+                default => 'api.delivery_check_pincode_unknown',
+            };
+
+            return $respond(false, $why, $vendor);
         }
 
         if (! $this->delivery->vendorHasStock($product, $vendor, $variantId, max(1, $qty))) {

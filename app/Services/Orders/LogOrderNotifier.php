@@ -2,7 +2,9 @@
 
 namespace App\Services\Orders;
 
+use App\Helpers\AppMail;
 use App\Models\Order;
+use App\Services\Marketing\MetaPurchase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -21,6 +23,10 @@ class LogOrderNotifier implements OrderNotifier
         if ($orders->isNotEmpty()) {
             Log::info('Order placed from the website', ['order_ids' => $orders->pluck('id')->all()]);
 
+            $orders->each(fn (Order $order) => AppMail::orderPlaced($order->id));
+            ShopOrderWhatsApp::later($orders);
+            MetaPurchase::later($orders, cashOnly: true);   // online orders count when they are paid
+
             // the same words as the app's push: one message for a whole checkout
             $first = $orders->first();
             OrderInbox::add((int) $first->user_id, 'Order placed', $orders->count() > 1
@@ -33,6 +39,8 @@ class LogOrderNotifier implements OrderNotifier
     {
         $this->forgetCounts();
         Log::info('Order payment confirmed from the website', ['order_id' => $order->id]);
+        AppMail::orderPaid($order->id);
+        MetaPurchase::later([$order]);
         OrderInbox::add((int) $order->user_id, 'Payment received', "We received your payment for order {$order->order_number}.");
     }
 
@@ -40,6 +48,7 @@ class LogOrderNotifier implements OrderNotifier
     {
         $this->forgetCounts();
         Log::info('Order cancelled from the website', ['order_id' => $order->id]);
+        AppMail::orderCancelled($order->id);
         OrderInbox::add((int) $order->user_id, 'Order cancelled', "Your order {$order->order_number} has been cancelled.");
     }
 

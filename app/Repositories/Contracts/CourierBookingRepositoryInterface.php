@@ -21,6 +21,9 @@ interface CourierBookingRepositoryInterface
     /** The admin's service_charge on the "Courier Booking" service (null when not set). */
     public function courierServiceCharge(): mixed;
 
+    /** Has the admin switched the "Courier Booking" service off? (No such service row: it is on.) */
+    public function courierDisabled(): bool;
+
     public function createBooking(array $attributes): CourierBooking;
 
     public function ownedBooking(int $userId, int $id): ?CourierBooking;

@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Repositories\Contracts\CartCatalogRepositoryInterface;
 use App\Repositories\Contracts\CartRepositoryInterface;
 use App\Repositories\Contracts\CheckoutRepositoryInterface;
+use App\Services\GoLiveService;
+use App\Services\OfferService;
 use App\Services\PricingService;
 use App\Support\CartCoupon;
 use App\Helpers\QuickDelivery;
@@ -39,6 +41,8 @@ class OrderPlacementService
         private readonly OrderNotifier $notifier,
         private readonly QuickServiceability $quick,
         private readonly QuickOrderDispatch $dispatch,
+        private readonly OfferService $offers,
+        private readonly GoLiveService $goLive,
     ) {}
 
     /**
@@ -147,6 +151,11 @@ class OrderPlacementService
             }
         }
 
+        $here = ['pincode' => $address->pincode, 'latitude' => $address->latitude, 'longitude' => $address->longitude];
+        foreach ($this->goLive->problems($cartItems->map(fn ($i) => $i->productVariant->product), $here) as $key => $problem) {
+            throw CartProblemException::goLive($problem, $cartItems[$key]->productVariant->product->id);
+        }
+
         $byVendor = $cartItems->groupBy(fn ($i) => $i->productVariant->product->vendor_id);
 
         // orders placed together share a group id so one online payment can settle all of them; without the column a
@@ -171,6 +180,10 @@ class OrderPlacementService
             }
             $couponShares = $couponApplies ? ($this->charges->basketCouponShares($cart, $byVendor, $user->id) ?? []) : [];
         }
+
+        // offers (free delivery / a discount), judged once on the whole basket as the cart shows them
+        $offerPlan = $this->charges->offerPlan($cart, $byVendor, $user->id, $couponApplies, $couponShares);
+        $offerTotals = [];
 
         $placed = [];
         $couponUsed = false;
@@ -260,6 +273,10 @@ class OrderPlacementService
             if ($deliveryLine = DeliveryCharge::line($vendor, $address, $isQuick)) {
                 $extra[] = $deliveryLine;
             }
+            foreach ($this->charges->offerLines($offerPlan, (int) $vendorId, $extra) as $offerId => $offerLine) {
+                $extra[] = $offerLine;
+                $offerTotals[$offerId] = round(($offerTotals[$offerId] ?? 0) - $offerLine['amount'], 2);
+            }
             $grandTotal = $itemsTotal + collect($extra)->sum(fn ($c) => (float) ($c['amount'] ?? 0));
 
             $order = $this->checkout->createOrder(array_merge([
@@ -297,6 +314,11 @@ class OrderPlacementService
             }
 
             $placed[] = $order;
+        }
+
+        // one use of each offer for the basket, kept on the first order (like the coupon)
+        foreach ($offerTotals as $offerId => $amount) {
+            $this->offers->record($offerId, $user, $placed[0]->id, $amount);
         }
 
         if ($buyNow) {

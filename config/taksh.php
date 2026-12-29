@@ -9,7 +9,7 @@ return [
         'enabled' => (bool) env('TAKSH_HIDE_FILTERS', true),
         'scopes' => [
             'listing' => ['q', 'category', 'max', 'pincode', 'location'],
-            'shops' => ['q', 'category', 'location'],
+            'shops' => ['q', 'category', 'sort'],
             'shop' => ['q', 'category', 'min', 'max'],
             'orders' => ['status', 'mode', 'from', 'to', 'date'],
             'notifications' => ['filter'],
@@ -59,7 +59,8 @@ return [
     // Shown in the language & theme settings (the app's "app version" line).
     'version' => env('TAKSH_WEB_VERSION', '1.0.0'),
 
-    // Where customers reach Taksh (the help links on order pages, the footer). Fixed here on purpose, not read from .env:
+    // Where customers reach Taksh (the help links on order pages, the footer). Used until the admin saves others on App Contact & Support
+    // (App\Helpers\AppContact). Fixed here on purpose, not read from .env:
     // a stale TAKSH_SUPPORT_* variable in the server's environment overrides .env and kept showing the old details.
     // The app's "Live Chat" opens WhatsApp on this number (country code + number, no +)
     'live_chat_whatsapp' => '918982893690',

@@ -301,3 +301,36 @@ h1, h2, h3, h4, p, li, td, label, .truncate-safe { overflow-wrap: anywhere; }
 .app-rail > * { flex: 0 0 calc((100% - 20px) / 3); scroll-snap-align: start; min-width: 0; }
 @media (min-width: 768px) { .app-rail { gap: 12px; } .app-rail > * { flex-basis: calc((100% - 36px) / 4); } }
 @media (min-width: 1024px) { .app-rail > * { flex-basis: calc((100% - 60px) / 6); } }
+
+/* Rate Taksh: five radio buttons shown as stars (5 to 1 in the markup, so ":checked ~" fills the ones before it) */
+.star-input { position: relative; display: flex; flex-direction: row-reverse; justify-content: center; }
+.star-input input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.star-input label { padding: 6px; color: #D1D5DB; cursor: pointer; border-radius: 12px; transition: color .15s, transform .15s; }
+.star-input input:checked ~ label { color: #FBBF24; }
+.star-input input:checked ~ label svg { fill: currentColor; }
+.star-input input:focus-visible + label { box-shadow: 0 0 0 3px rgb(var(--b-500) / .4); }
+@media (hover: hover) { .star-input label:hover, .star-input label:hover ~ label { color: #FBBF24; transform: scale(1.06); } }
+
+/* ---------------------------------------------------------------------------------------------
+   Festival look (App\Helpers\FestivalLook) and the offer popup, as in the app
+   --------------------------------------------------------------------------------------------- */
+.festival-toran { height: 16px; margin-bottom: -16px; position: relative; z-index: 1; pointer-events: none;
+    background:
+        radial-gradient(circle at 12px 8px, var(--f3) 0 4px, transparent 4.5px) 0 0 / 48px 16px repeat-x,
+        radial-gradient(circle at 36px 8px, var(--f2) 0 4px, transparent 4.5px) 0 0 / 48px 16px repeat-x,
+        radial-gradient(ellipse 13px 9px at 12px 0, transparent 0 82%, var(--f1) 84% 98%, transparent 100%) 0 0 / 24px 12px repeat-x; }
+.festival-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: clamp(18px, 4vw, 40px); border-radius: 24px; color: #fff; background: linear-gradient(115deg, var(--f1) 45%, var(--f2)); }
+.festival-banner::before { content: ""; position: absolute; right: -60px; top: -80px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, var(--f3), transparent 68%); opacity: .45; }
+.festival-picture { position: relative; flex: none; width: clamp(92px, 24vw, 170px); height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.22)); }
+.festival-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 35; pointer-events: none; }
+
+.offer-popup { position: fixed; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.6); overflow-y: auto; }
+.offer-card { position: relative; width: 100%; max-width: 360px; margin: auto; padding: 32px 24px 24px; border-radius: 28px; text-align: center; color: #fff; background: radial-gradient(circle at 50% 0, rgba(255,255,255,.28), transparent 55%), linear-gradient(160deg, var(--o1), var(--o2)); box-shadow: 0 24px 60px -12px rgba(0,0,0,.5); text-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.offer-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; }
+.offer-icon { width: 84px; height: 84px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(255,255,255,.22); box-shadow: 0 0 0 10px rgba(255,255,255,.1); }
+.offer-badge { display: table; margin: 20px auto 0; padding: 4px 14px; border-radius: 99px; background: rgba(0,0,0,.25); font-size: 12px; font-weight: 800; }
+.offer-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin-top: 16px; padding: 0 16px; border: 2px dashed rgba(255,255,255,.7); border-radius: 14px; background: rgba(0,0,0,.18); font-size: 13px; }
+.offer-code b { font-size: 17px; letter-spacing: .08em; overflow-wrap: anywhere; text-align: left; }
+.offer-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; padding: 8px 16px; border-radius: 99px; background: #fff; color: #1F2937; font-weight: 900; font-size: 15px; text-shadow: none; }
+.offer-close:focus-visible, .offer-code:focus-visible, .offer-cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.app-carousel .slide-bg video { display: block; width: 100%; height: auto; }
