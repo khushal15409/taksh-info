@@ -34,8 +34,8 @@ const Auth = (() => {
         csrf,
 
         sendOtp: (mobile) => call("POST", "send-otp", { mobile }),
-        async verifyOtp(mobile, otp) {
-            const json = await call("POST", "verify-otp", { mobile, otp });   // the server merges this browser's guest cart into the customer's
+        async verifyOtp(mobile, otp, referralCode = "") {
+            const json = await call("POST", "verify-otp", { mobile, otp, referral_code: referralCode });   // the server merges this browser's guest cart into the customer's
             setCsrf(json.data.csrf_token);
             user = json.data.user;
             return json;

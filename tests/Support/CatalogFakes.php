@@ -211,9 +211,16 @@ class FakeVendor extends Vendor
 {
     public bool $serves = true;
 
+    public bool $sameState = true;
+
     public function servesPincode(?string $pincode): bool
     {
-        return $this->serves;
+        return $this->serves && $this->sameState;
+    }
+
+    public function sellsInStateOf(?string $pincode): bool
+    {
+        return $this->sameState;
     }
 }
 

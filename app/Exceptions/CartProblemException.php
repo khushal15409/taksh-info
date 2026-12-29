@@ -56,6 +56,12 @@ class CartProblemException extends ApiException
         return new self($messageKey, 422, ['code' => 'quick_item_unavailable', 'availability_status' => $status]);
     }
 
+    /** Not sold at the customer's pincode (a GoLiveService answer): the page offers "Try another pincode". */
+    public static function goLive(array $problem, ?int $productId): self
+    {
+        return new self($problem['message'], 422, ['code' => 'go_live', 'go_live' => $problem + ['product_id' => $productId]]);
+    }
+
     public static function quickOnApp(): self
     {
         return new self('api.cart_quick_on_app', 422, ['code' => 'quick_on_app']);

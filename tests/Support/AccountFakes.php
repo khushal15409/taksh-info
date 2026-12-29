@@ -197,6 +197,11 @@ class FakePlaceLookup implements PlaceLookup
         return array_slice($this->places, 0, $limit);
     }
 
+    public function details(string $placeId): ?array
+    {
+        return null;
+    }
+
     public function reverse(float $latitude, float $longitude): ?array
     {
         return $this->reverse;

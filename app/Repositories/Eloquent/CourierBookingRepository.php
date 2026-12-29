@@ -36,6 +36,13 @@ class CourierBookingRepository implements CourierBookingRepositoryInterface
         return ServiceService::where('slug', self::COURIER_SERVICE_SLUG)->value('service_charge');
     }
 
+    public function courierDisabled(): bool
+    {
+        $active = ServiceService::where('slug', self::COURIER_SERVICE_SLUG)->value('is_active');
+
+        return $active !== null && ! $active;
+    }
+
     public function createBooking(array $attributes): CourierBooking
     {
         return CourierBooking::create($attributes);

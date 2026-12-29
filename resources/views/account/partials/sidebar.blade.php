@@ -18,7 +18,8 @@
         <button type="button" data-open-prefs class="{{ $link }} text-left"><i data-lucide="globe" class="w-4 h-4"></i>Language</button>
         <div class="border-t border-gray-100 my-2"></div>
         <a href="{{ route('help') }}" class="{{ $link }}"><i data-lucide="life-buoy" class="w-4 h-4"></i>Help &amp; Support</a>
-        <a href="https://wa.me/{{ preg_replace('/\D/', '', (string) config('taksh.live_chat_whatsapp')) }}" target="_blank" rel="noopener" class="{{ $link }}"><i data-lucide="message-square-text" class="w-4 h-4"></i>Live Chat</a>
+        <a href="{{ route('profile', ['tab' => 'rate']) }}" class="{{ $tab === 'rate' ? 'w-full px-3 py-2 rounded-xl flex items-center gap-2 bg-orange-50 text-brand-600 font-bold' : $link }}"><i data-lucide="star" class="w-4 h-4"></i>Rate &amp; Review Taksh</a>
+        <a href="https://wa.me/{{ preg_replace('/\D/', '', \App\Helpers\AppContact::get('chat')) }}" target="_blank" rel="noopener" class="{{ $link }}"><i data-lucide="message-square-text" class="w-4 h-4"></i>Live Chat</a>
         <a href="{{ route('about') }}" target="_blank" rel="noopener" class="{{ $link }}"><i data-lucide="building-2" class="w-4 h-4"></i>About Us</a>
         <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="{{ $link }}"><i data-lucide="file-text" class="w-4 h-4"></i>Terms &amp; Conditions</a>
         <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="{{ $link }}"><i data-lucide="shield" class="w-4 h-4"></i>Privacy Policy</a>

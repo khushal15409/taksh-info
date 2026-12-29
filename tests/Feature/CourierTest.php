@@ -94,6 +94,13 @@ class CourierTest extends OrderTestCase
             ->assertJsonPath('data.couriers.0.service_charge', 20)->assertJsonPath('data.couriers.0.total_amount', 100)->assertJsonPath('data.couriers.1.total_amount', 140);
     }
 
+    public function test_nothing_is_quoted_while_the_admin_has_the_service_switched_off(): void
+    {
+        $this->cdb->disabled = true;
+
+        $this->me()->postJson('/service/courier/quote', $this->parcel())->assertStatus(400)->assertJsonPath('message', 'Service is currently unavailable.');
+    }
+
     public function test_the_admins_courier_service_charge_wins_and_a_missing_one_blocks_quoting(): void
     {
         $this->cdb->serviceCharge = null;

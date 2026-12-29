@@ -74,6 +74,7 @@ use App\Repositories\Eloquent\RoleRepository;
 use App\Repositories\Eloquent\SaleRepository;
 use App\Repositories\Eloquent\SettingRepository;
 use App\Repositories\Eloquent\UserRepository;
+use App\Services\Location\GooglePlaceLookup;
 use App\Services\Location\NominatimPlaceLookup;
 use App\Services\Logistics\LogisticShipmentStatusSync;
 use App\Services\Logistics\ShipmentStatusSync;
@@ -132,7 +133,6 @@ class RepositoryServiceProvider extends ServiceProvider
         SaleRepositoryInterface::class => SaleRepository::class,
         RecentViewRepositoryInterface::class => RecentViewRepository::class,
         SmsGateway::class => ApitxtSmsGateway::class,
-        PlaceLookup::class => NominatimPlaceLookup::class,
         ReturnMediaStore::class => DiskReturnMediaStore::class,
         RazorpayGateway::class => HttpRazorpayGateway::class,
         ShiprocketApi::class => HttpShiprocketApi::class,
@@ -143,7 +143,15 @@ class RepositoryServiceProvider extends ServiceProvider
 
     /** One instance per request: the settings repository remembers what it already read. */
     public array $singletons = [
+        \App\Services\GoLiveService::class => \App\Services\GoLiveService::class,
         SettingRepositoryInterface::class => SettingRepository::class,
         \App\Services\HeaderStateService::class => \App\Services\HeaderStateService::class,
+        \App\Services\OfferService::class => \App\Services\OfferService::class,
     ];
+
+    /** Address search: Google Places when its key is set (as the app), else OpenStreetMap. */
+    public function register(): void
+    {
+        $this->app->bind(PlaceLookup::class, fn ($app) => $app->make(config('services.google_places.key') ? GooglePlaceLookup::class : NominatimPlaceLookup::class));
+    }
 }

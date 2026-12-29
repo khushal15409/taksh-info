@@ -24,6 +24,12 @@ class NominatimPlaceLookup implements PlaceLookup
         });
     }
 
+    /** Its search results are already complete. */
+    public function details(string $placeId): ?array
+    {
+        return null;
+    }
+
     public function reverse(float $latitude, float $longitude): ?array
     {
         $key = 'place:reverse:'.round($latitude, 4).','.round($longitude, 4);

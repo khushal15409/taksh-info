@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <g stroke-width="4" stroke-linecap="round">
+    <g stroke="#FACC15"><path d="M60 60 L60 26 M60 60 L84 36 M60 60 L94 60 M60 60 L84 84 M60 60 L60 94 M60 60 L36 84 M60 60 L26 60 M60 60 L36 36"/></g>
+    <g stroke="#F472B6"><path d="M118 96 L118 72 M118 96 L135 79 M118 96 L142 96 M118 96 L135 113 M118 96 L118 120 M118 96 L101 113 M118 96 L94 96 M118 96 L101 79"/></g>
+    <g stroke="#38BDF8"><path d="M118 34 L118 20 M118 34 L128 24 M118 34 L132 34 M118 34 L128 44 M118 34 L118 48 M118 34 L108 44 M118 34 L104 34 M118 34 L108 24"/></g>
+  </g>
+  <circle cx="60" cy="26" r="4" fill="#FEF08A"/><circle cx="94" cy="60" r="4" fill="#FEF08A"/><circle cx="26" cy="60" r="4" fill="#FEF08A"/><circle cx="60" cy="94" r="4" fill="#FEF08A"/>
+  <circle cx="60" cy="60" r="7" fill="#FFFFFF"/><circle cx="118" cy="96" r="6" fill="#FFFFFF"/><circle cx="118" cy="34" r="4" fill="#FFFFFF"/>
+  <path d="M60 104 Q62 128 56 150" stroke="#FDBA74" stroke-width="3" fill="none" stroke-dasharray="4 6"/>
+  <path d="M118 128 Q116 140 120 152" stroke="#FDBA74" stroke-width="3" fill="none" stroke-dasharray="4 6"/>
+  <circle cx="30" cy="126" r="3" fill="#A78BFA"/><circle cx="90" cy="130" r="3" fill="#FACC15"/><circle cx="146" cy="60" r="3" fill="#F472B6"/>
+</svg>

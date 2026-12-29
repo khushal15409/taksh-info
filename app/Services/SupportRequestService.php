@@ -6,6 +6,7 @@ use App\Exceptions\SupportRequestException;
 use App\Http\Resources\Support\SupportRequestResource;
 use App\Models\User;
 use App\Repositories\Contracts\SupportRequestRepositoryInterface;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Saves the customer's enquiries into the admin's queues (status "open"), as the app's API does. When a customer is logged in
@@ -27,14 +28,32 @@ class SupportRequestService
         return SupportRequestResource::make($row)->additional(['fields' => ['name', 'mobile']])->resolve();
     }
 
-    public function joinAsDeliveryPartner(array $v): array
+    /** @return array{0: array, 1: string} the saved request and the message for the applicant */
+    public function joinAsDeliveryPartner(?User $user, array $v): array
     {
-        $row = $this->requests->createJoinRequest([
-            'name' => $v['name'], 'mobile' => $v['mobile'], 'email' => $v['email'] ?? null, 'address' => $v['address'] ?? null,
-            'pincode' => $v['pincode'] ?? null, 'description' => $v['description'] ?? null, 'status' => 'open',
-        ]);
+        $fields = ['name', 'mobile', 'email', 'address', 'city', 'pincode', 'vehicle_type', 'description'];
 
-        return SupportRequestResource::make($row)->resolve();
+        return $this->joined($this->requests->saveDeliveryJoin($this->joinData($user, $v, $fields)), 'api.delivery_boy_join_request_created');
+    }
+
+    /** @return array{0: array, 1: string} the saved request and the message for the applicant */
+    public function joinAsVendor(?User $user, array $v): array
+    {
+        $fields = ['name', 'mobile', 'email', 'business_name', 'business_category', 'city', 'address', 'pincode', 'description'];
+
+        return $this->joined($this->requests->saveVendorJoin($this->joinData($user, $v, $fields)), 'api.vendor_join_request_created');
+    }
+
+    private function joinData(?User $user, array $v, array $fields): array
+    {
+        $data = array_merge(array_fill_keys($fields, null), array_intersect_key($v, array_flip($fields)));
+
+        return $user ? ['user_id' => $user->id] + $data : $data;
+    }
+
+    private function joined(Model $row, string $createdMessage): array
+    {
+        return [SupportRequestResource::make($row)->resolve(), $row->wasRecentlyCreated ? $createdMessage : 'api.join_request_already_received'];
     }
 
     public function registerVendor(?User $user, array $v): array

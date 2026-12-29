@@ -20,7 +20,7 @@
         $canReturn = $o['order_status'] === 'delivered';
         $a = $o['address'] ?? null;
         $payable = ($o['payment_status'] ?? null) && $o['payment_status'] !== 'paid' && ($o['payment_method'] ?? null) === 'online' && in_array($o['order_status'], ['pending', 'pending_payment'], true);
-        $wa = 'https://wa.me/'.preg_replace('/\D/', '', config('taksh.support_phone')).'?text=';
+        $wa = 'https://wa.me/'.preg_replace('/\D/', '', \App\Helpers\AppContact::get('phone')).'?text=';
         $issues = ['Item missing or wrong' => 'an item is missing or wrong', 'Damaged / spoiled item' => 'an item arrived damaged', 'Order is late' => 'my order is late', 'Payment or refund problem' => 'I have a payment/refund problem', 'Something else' => 'I need help'];
         $pretty = fn ($s) => \Illuminate\Support\Str::of((string) $s)->replace('_', ' ')->title();
     @endphp
@@ -103,7 +103,7 @@
             <div class="flex flex-wrap gap-2">
                 @foreach ($issues as $label => $text)<a target="_blank" rel="noopener" href="{{ $wa.rawurlencode('Hi Taksh, order #'.$o['order_number'].': '.$text.'.') }}" class="text-xs font-bold border border-gray-200 hover:border-brand-500 hover:text-brand-600 rounded-full px-3 py-1.5">{{ $label }}</a>@endforeach
             </div>
-            <p class="text-[11px] text-gray-400">Chat on WhatsApp, <a class="underline" href="mailto:{{ config('taksh.support_email', 'customersupport@takshallinone.in') }}?subject={{ rawurlencode('Order #'.$o['order_number']) }}">email us</a> or <a class="underline" href="{{ route('help') }}">request a callback</a>.</p>
+            <p class="text-[11px] text-gray-400">Chat on WhatsApp, <a class="underline" href="mailto:{{ \App\Helpers\AppContact::get('email') }}?subject={{ rawurlencode('Order #'.$o['order_number']) }}">email us</a> or <a class="underline" href="{{ route('help') }}">request a callback</a>.</p>
         </div>
     </div>
 

@@ -15,14 +15,7 @@
                 </div>
             </section>
         @elseif ($block['type'] === 'carousel')
-            <section @if (! empty($block['hero'])) id="home-slider" @endif data-carousel class="app-carousel" aria-roledescription="carousel" aria-label="Offers">
-                @foreach ($block['banners'] as $b)
-                    <a href="{{ route('products') }}" class="hero-slide {{ $loop->first ? 'is-active' : '' }}"><span class="slide-bg"><img src="{{ $b['image_url'] ?? '' }}" alt="{{ $b['title'] ?? 'Offer' }}" @if (! $loop->first || empty($block['hero'])) loading="lazy" @endif></span></a>
-                @endforeach
-                @if (count($block['banners']) > 1)
-                    <div class="hero-dots" role="tablist">@foreach ($block['banners'] as $b)<button type="button" data-slide="{{ $loop->index }}" aria-label="Slide {{ $loop->iteration }}" class="hero-dot {{ $loop->first ? 'is-active' : '' }}"></button>@endforeach</div>
-                @endif
-            </section>
+            <x-banner-carousel :banners="$block['banners']" :href="route('products')" :first="! empty($block['hero'])" :id="empty($block['hero']) ? null : 'home-slider'" />
         @else
             @php
                 $section = $block['section'];

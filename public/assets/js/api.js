@@ -23,7 +23,7 @@ const Api = (() => {
         if (res.status === 419) throw Object.assign(new Error("Your session expired. Please refresh the page and try again."), { status: 419 });
         if (!json || json.success === false || json.status === false) {
             const errs = json && json.data && json.data.errors, first = errs && Object.values(errs)[0];
-            throw Object.assign(new Error((first && first[0]) || (json && json.message) || "Something went wrong. Please try again."), { status: res.status });
+            throw Object.assign(new Error((first && first[0]) || (json && json.message) || "Something went wrong. Please try again."), { status: res.status, data: json && json.data });
         }
         return json.data;
     }
@@ -52,6 +52,8 @@ const Api = (() => {
         addressDefault: (id) => post("address/user/addresses/set-default", { address_id: id }),
         addressDelete: (id) => post("address/user/addresses/delete", { address_id: id }),
         placeSearch: (q) => post("location/search", { q }),                 // F3 (POST: what is typed never goes into a URL)
+        placeDetails: (placeId) => post("location/details", { place_id: placeId }),
+        imageSearch: (image) => { const f = new FormData(); f.append("image", image, "photo.jpg"); return upload("common/image-search", f); },
         reverseGeocode: (latitude, longitude) => post("location/reverse-geocode", { latitude, longitude }),
         paymentCreate: (orderId) => post("payments/create", { order_id: orderId }),   // G6 G8
         paymentVerify: (body) => post("payments/verify", body),
@@ -62,6 +64,8 @@ const Api = (() => {
         courierQuote: (body) => post("service/courier/quote", body),            // K6
         courierPaymentCreate: (id) => post("service/courier/payment/create", { courier_booking_id: id }),
         courierPaymentVerify: (body) => post("service/courier/payment/verify", body),
+        goLivePincode: (pincode) => post("go-live/pincode", { pincode }),
+        goLiveVariant: (variantId) => post("go-live/variant", { product_variant_id: variantId }),
         checkDelivery: (id, body) => post(`ecommerce/products/${id}/check-delivery`, body),   // C7
         submitReview: (id, body) => post(`product/${id}/review`, body),
         search: async (keyword, limit = 6) => { try { return await post("products/search", { keyword, limit }); } catch (e) { return []; } },  // C11 (POST, plain {status,data}: the words are not put in a URL)

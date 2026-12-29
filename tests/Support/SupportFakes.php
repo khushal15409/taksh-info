@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Models\CallbackRequest;
 use App\Models\DeliveryBoyJoinRequest;
 use App\Models\DevelopmentRequest;
+use App\Models\VendorJoinRequest;
 use App\Models\VendorRequest;
 use App\Repositories\Contracts\SupportRequestRepositoryInterface;
 
@@ -15,6 +16,8 @@ class FakeSupportRequestRepository implements SupportRequestRepositoryInterface
     public array $joins = [];
 
     public array $vendors = [];
+
+    public array $vendorJoins = [];
 
     public array $developments = [];
 
@@ -36,9 +39,27 @@ class FakeSupportRequestRepository implements SupportRequestRepositoryInterface
         return $this->make(CallbackRequest::class, $attributes, $this->callbacks);
     }
 
-    public function createJoinRequest(array $attributes): DeliveryBoyJoinRequest
+    public function saveDeliveryJoin(array $attributes): DeliveryBoyJoinRequest
     {
-        return $this->make(DeliveryBoyJoinRequest::class, $attributes, $this->joins);
+        return $this->saveJoin(DeliveryBoyJoinRequest::class, $attributes, $this->joins);
+    }
+
+    public function saveVendorJoin(array $attributes): VendorJoinRequest
+    {
+        return $this->saveJoin(VendorJoinRequest::class, $attributes, $this->vendorJoins);
+    }
+
+    private function saveJoin(string $class, array $attrs, array &$store)
+    {
+        if ($waiting = collect($store)->firstWhere('mobile', $attrs['mobile'])) {
+            $waiting->wasRecentlyCreated = false;
+
+            return $waiting->forceFill(array_filter($attrs, fn ($v) => $v !== null && $v !== ''));
+        }
+        $row = $this->make($class, $attrs + ['status' => 'open'], $store);
+        $row->wasRecentlyCreated = true;
+
+        return $row;
     }
 
     public function createVendorRequest(array $attributes): VendorRequest

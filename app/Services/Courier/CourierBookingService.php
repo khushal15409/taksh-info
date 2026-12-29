@@ -28,6 +28,8 @@ class CourierBookingService
     /** @return array<string, mixed> the booking summary the API answers with */
     public function create(User $user, array $v, ?UploadedFile $photo): array
     {
+        $this->quotes->assertServiceOn();
+
         $partner = null;
         $selection = null;
 

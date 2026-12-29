@@ -55,6 +55,8 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('footerCategories', []);
             }
 
+            $view->with('festival', \App\Helpers\FestivalLook::current());
+
             // the delivery place is a nicety: if it cannot be worked out the header just says "Set location"
             try {
                 $view->with('deliverTo', app(\App\Services\Quick\QuickLocation::class)->current(request()));

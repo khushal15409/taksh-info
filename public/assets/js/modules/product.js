@@ -24,7 +24,7 @@ ready(() => {
         const bb = e.target.closest("[data-lp-buy]");
         if (bb) {
             bb.disabled = true;
-            Cart.buyNow(variantId, qty).catch(err => { toast(err.message, "error"); bb.disabled = false; });
+            Cart.buyNow(variantId, qty).catch(err => { GoLive.failed(err); bb.disabled = false; });
             return;
         }
 
@@ -33,7 +33,7 @@ ready(() => {
             ab.disabled = true;
             Cart.add(variantId, qty, page.dataset.delivery || "normal")
                 .then(c => { const line = c.items.find(i => i.product_variant_id === variantId); toast(`🛒 Added ${qty} item(s) to cart`); qs("#lp-in-cart").innerHTML = `${line ? line.qty : qty} in your cart • <a class="underline" href="${url("cart")}">View cart</a>`; })
-                .catch(err => toast(err.message, "error"))
+                .catch(err => GoLive.failed(err))
                 .finally(() => { ab.disabled = false; });
         }
     });
@@ -48,6 +48,14 @@ ready(() => {
             const d = await Api.checkDelivery(productId, { pincode: value, product_variant_id: variantId });
             out.className = `text-[11px] font-medium ${d.is_deliverable ? "text-emerald-700" : "text-red-600"}`;
             out.textContent = (d.is_deliverable ? "✅ " : "⚠️ ") + d.message;
+            if (d.go_live_code) {
+                const again = document.createElement("button");
+                again.type = "button";
+                again.className = "block mt-1 min-h-[44px] font-extrabold text-brand-600 underline";
+                again.textContent = "Try another pincode";
+                again.dataset.goLive = JSON.stringify({ code: d.go_live_code, message: d.message, delivery_type: d.delivery_type, product_id: productId });
+                out.append(again);
+            }
             if (!silent) toast(d.is_deliverable ? "✅ Delivery available at " + value : "Not deliverable at " + value, d.is_deliverable ? "success" : "error");
         } catch (err) { out.className = "text-[11px] font-medium text-red-600"; out.textContent = err.message; }
     }

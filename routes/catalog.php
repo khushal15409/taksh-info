@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Ajax\Catalog\CategoryController;
 use App\Http\Controllers\Ajax\Catalog\DeliveryCheckController;
+use App\Http\Controllers\Ajax\Catalog\GoLiveController;
 use App\Http\Controllers\Ajax\Catalog\ProductController;
 use App\Http\Controllers\Ajax\Catalog\ReviewController;
 use App\Http\Controllers\Ajax\Catalog\SearchController;
@@ -22,6 +23,14 @@ Route::prefix('ecommerce')->name('ecommerce.')->group(function () {
 Route::get('products/search', [SearchController::class, 'search'])->name('search');
 Route::post('products/search', [SearchController::class, 'search'])->name('search.post');   // the website's suggestions: same answer, the words in the body instead of the URL
 Route::get('product/attributes', [ProductController::class, 'attributes'])->name('attributes');
+
+// Go Live: is it sold at this pincode, and where else?
+Route::prefix('go-live')->middleware('throttle:60,1')->name('go-live.')->group(function () {
+    Route::post('pincode', [GoLiveController::class, 'pincode'])->name('pincode');
+    Route::post('variant', [GoLiveController::class, 'variant'])->name('variant');
+    Route::get('products/{id}/pincodes', [GoLiveController::class, 'productPincodes'])->whereNumber('id')->name('product-pincodes');
+    Route::get('vendors/{id}/pincodes', [GoLiveController::class, 'vendorPincodes'])->whereNumber('id')->name('vendor-pincodes');
+});
 
 // Signed-in customers
 Route::middleware('auth')->group(function () {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ajax\Common;
 use App\Http\Controllers\Controller;
 use App\Services\Common\CommonCatalogService;
 use App\Services\Common\LocationContext;
+use App\Services\ImageSearch\ImageProductRecognizer;
 use App\Services\Quick\QuickLocation;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -84,6 +85,48 @@ class CommonCatalogController extends Controller
 
         return $this->success([
             'keyword' => (string) $request->input('keyword'),
+            'count' => count($cards),
+            'quick_serviceable' => $ctx->quickServiceable(),
+            'data' => $cards,
+        ], 'api.products_fetched');
+    }
+
+    /**
+     * POST /common/image-search (multipart: image, limit, vendor_id): what the photo shows is searched like typed words; when that finds
+     * nothing, broader words are tried in turn. The photo is not stored.
+     */
+    public function imageSearch(Request $request, ImageProductRecognizer $recognizer): JsonResponse
+    {
+        $request->validate([
+            'image' => 'required|file|mimes:jpeg,jpg,png,webp|max:8192',
+            'limit' => 'nullable|integer|min:1',
+            'vendor_id' => 'nullable|integer|min:1',
+        ]);
+        if (! ImageProductRecognizer::configured()) {
+            return $this->error('api.image_search_unavailable', 503);
+        }
+        $ctx = $this->locationFrom($request);
+        $seen = $recognizer->recognize($request->file('image'));
+        if (! $seen['ok']) {
+            return $this->error('api.image_search_failed', 502);
+        }
+        if (! $seen['is_product']) {
+            return $this->success(['keyword' => '', 'detected' => null, 'count' => 0, 'quick_serviceable' => $ctx->quickServiceable(), 'data' => []], 'api.image_search_no_product');
+        }
+
+        $keyword = $seen['query'];
+        $cards = [];
+        foreach ([$seen['query'], ...$seen['alternatives']] as $phrase) {
+            $cards = $this->catalog->search($ctx, $phrase, $request->filled('vendor_id') ? (int) $request->input('vendor_id') : null, (int) $request->input('limit', 20));
+            if ($cards !== []) {
+                $keyword = $phrase;
+                break;
+            }
+        }
+
+        return $this->success([
+            'keyword' => $keyword,
+            'detected' => ['label' => $seen['label'], 'query' => $seen['query'], 'alternatives' => $seen['alternatives']],
             'count' => count($cards),
             'quick_serviceable' => $ctx->quickServiceable(),
             'data' => $cards,

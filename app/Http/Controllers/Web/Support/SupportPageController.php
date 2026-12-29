@@ -37,30 +37,24 @@ class SupportPageController extends WebController
         return $this->page('support.form', [
             'key' => $key, 'form' => $form, 'title' => $form['title'], 'page' => $key,
             'bag' => $this->bagOf($request, $key), 'done' => session(self::SESSION_DONE),
-            'defaults' => $user ? ['name' => $user->name, 'owner' => $user->name, 'phone' => $user->mobile, 'email' => $user->email] : [],
+            'defaults' => $user ? ['name' => $user->name, 'phone' => $user->mobile, 'email' => $user->email] : [],
         ]);
     }
 
     public function storeDelivery(DeliveryPartnerRequest $request): RedirectResponse
     {
         $v = $request->validated();
-        $row = $this->requests->joinAsDeliveryPartner([
-            'name' => $v['name'], 'mobile' => $v['phone'], 'address' => $v['city'], 'pincode' => $v['pincode'],
-            'description' => "Vehicle: {$v['vehicle']}. Licence: {$v['licence']}. Availability: {$v['shift']}.",
-        ]);
+        [$row, $message] = $this->requests->joinAsDeliveryPartner($request->user(), ['mobile' => $v['phone']] + $v);
 
-        return $this->done('delivery', $row['id']);
+        return $this->done('delivery', $row['id'], __($message));
     }
 
     public function storeVendor(VendorRegistrationRequest $request): RedirectResponse
     {
         $v = $request->validated();
-        $row = $this->requests->registerVendor($request->user(), [
-            'name' => $v['owner'], 'mobile' => $v['phone'], 'email' => $v['email'], 'business_type' => $v['business_type'],
-            'description' => collect(["Business: {$v['business']}", "Category: {$v['category']}", ! empty($v['gstin']) ? "GSTIN: {$v['gstin']}" : null, "Location: {$v['city']} {$v['pincode']}", ! empty($v['about']) ? "About: {$v['about']}" : null])->filter()->implode('. '),
-        ]);
+        [$row, $message] = $this->requests->joinAsVendor($request->user(), ['mobile' => $v['phone']] + $v);
 
-        return $this->done('vendor', $row['id']);
+        return $this->done('vendor', $row['id'], __($message));
     }
 
     public function storeDevelopment(DevelopmentEnquiryRequest $request): RedirectResponse

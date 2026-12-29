@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <ellipse cx="80" cy="120" rx="64" ry="12" fill="#FDE68A"/>
+  <path d="M20 98 Q80 150 140 98 Q120 92 80 94 Q40 92 20 98 Z" fill="#B45309"/>
+  <path d="M28 100 Q80 140 132 100 Q110 108 80 108 Q50 108 28 100 Z" fill="#D97706"/>
+  <path d="M30 104 Q80 132 130 104" stroke="#FCD34D" stroke-width="3" fill="none"/>
+  <circle cx="56" cy="114" r="3" fill="#FEF3C7"/><circle cx="80" cy="118" r="3" fill="#FEF3C7"/><circle cx="104" cy="114" r="3" fill="#FEF3C7"/>
+  <path d="M120 96 Q138 90 146 82 Q140 98 126 102 Z" fill="#92400E"/>
+  <path d="M80 30 Q100 58 92 76 Q86 90 80 92 Q74 90 68 76 Q60 58 80 30 Z" fill="#F97316"/>
+  <path d="M80 46 Q92 64 88 78 Q84 88 80 89 Q76 88 72 78 Q68 64 80 46 Z" fill="#FACC15"/>
+  <path d="M80 62 Q86 72 84 80 Q82 86 80 86 Q78 86 76 80 Q74 72 80 62 Z" fill="#FEF9C3"/>
+  <circle cx="30" cy="36" r="3" fill="#FCD34D"/><circle cx="132" cy="30" r="4" fill="#FCD34D"/>
+  <circle cx="122" cy="58" r="2.5" fill="#FDE68A"/><circle cx="40" cy="64" r="2.5" fill="#FDE68A"/>
+  <path d="M30 22 v10 M25 27 h10 M132 14 v12 M126 20 h12" stroke="#FDE68A" stroke-width="2"/>
+</svg>

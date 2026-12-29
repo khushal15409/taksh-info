@@ -1,5 +1,6 @@
 /* Phone OTP login - same flow as the mobile app: send OTP -> verify OTP -> signed in (guest cart merged by the server) */
 let phone = "", timer = null;
+let referral = (new URLSearchParams(location.search).get("ref") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
 const OTP_LENGTH = Number(document.body.dataset.otpLength) || 4;
 
 ready(() => {
@@ -34,6 +35,8 @@ function stepPhone() {
             <div><label class="text-xs font-bold text-gray-500">Mobile number</label>
                 <div class="flex mt-1"><span class="px-3 flex items-center bg-gray-100 border border-gray-200 border-r-0 rounded-l-xl text-sm font-bold text-gray-600">+91</span>
                 <input id="phone-input" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="98765 43210" value="${esc(phone)}" class="field !rounded-l-none" autofocus></div></div>
+            <div><label for="ref-input" class="text-xs font-bold text-gray-500">Referral code (optional)</label>
+                <input id="ref-input" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Friend's code" value="${esc(referral)}" class="field mt-1 uppercase placeholder:normal-case"></div>
             <button class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl transition">Send OTP</button>
         </form>
         <a href="${url("home")}" class="block text-xs font-bold text-gray-500 hover:text-brand-600">Continue as guest →</a>
@@ -42,6 +45,7 @@ function stepPhone() {
         e.preventDefault();
         const v = qs("#phone-input").value.replace(/\D/g, "");
         if (!/^\d{10}$/.test(v)) return toast("Enter a valid 10-digit mobile number", "error");
+        referral = qs("#ref-input").value.trim().toUpperCase();
         const btn = e.target.querySelector("button");
         busy(btn, true);
         try { await Auth.sendOtp(v); phone = v; stepOtp(); toast(`OTP sent to +91 ${v}`); }
@@ -87,9 +91,9 @@ function stepOtp() {
         const btn = e.target.querySelector("button");
         busy(btn, true);
         try {
-            await Auth.verifyOtp(phone, code);
-            toast("✅ Logged in successfully");
-            setTimeout(() => { location.href = next(); }, 500);
+            const { referral: applied } = (await Auth.verifyOtp(phone, code, referral)).data;
+            toast(applied ? applied.message : "✅ Logged in successfully", applied && !applied.ok ? "error" : undefined);
+            setTimeout(() => { location.href = next(); }, applied ? 1800 : 500);
         } catch (err) {
             boxes.forEach(b => { b.value = ""; }); boxes[0].focus();
             toast(err.message, "error"); busy(btn, false, "Verify & Continue");

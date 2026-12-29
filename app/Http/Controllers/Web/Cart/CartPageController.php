@@ -7,7 +7,9 @@ use App\Http\Controllers\Web\WebController;
 use App\Http\Requests\Web\Cart\CartCouponRequest;
 use App\Http\Requests\Web\Cart\CartLineRequest;
 use App\Services\CartService;
+use App\Services\GoLiveService;
 use App\Services\GuestCartSession;
+use App\Services\Quick\QuickLocation;
 use App\Support\CartOwner;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,8 @@ class CartPageController extends WebController
     public function __construct(
         private readonly CartService $cart,
         private readonly GuestCartSession $guest,
+        private readonly GoLiveService $goLive,
+        private readonly QuickLocation $location,
     ) {}
 
     public function show(Request $request): View
@@ -36,7 +40,11 @@ class CartPageController extends WebController
             $type = '30_min';
         }
 
-        return $this->page('cart.index', ['type' => $type, 'carts' => $carts]);
+        return $this->page('cart.index', [
+            'type' => $type,
+            'carts' => $carts,
+            'blocked' => $this->goLive->ready() ? $this->goLive->billProblems($carts[$type], $this->location->for($request)) : [],   // line id => why it is not sold here
+        ]);
     }
 
     /** POST /cart/lines/{id}/quantity {qty, type} - a quantity of 0 removes the line */

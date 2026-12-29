@@ -48,10 +48,10 @@ class CatalogRepository implements CatalogRepositoryInterface
             $query->whereHas('variants', function ($q) use ($min, $max) {
                 $q->where('status', 'active');
                 if ($min !== null) {
-                    $q->whereRaw($this->payablePriceSql().' >= ?', [$min]);
+                    $q->whereRaw(self::payablePriceSql().' >= ?', [$min]);
                 }
                 if ($max !== null) {
-                    $q->whereRaw($this->payablePriceSql().' <= ?', [$max]);
+                    $q->whereRaw(self::payablePriceSql().' <= ?', [$max]);
                 }
             });
         }
@@ -80,7 +80,7 @@ class CatalogRepository implements CatalogRepositoryInterface
     }
 
     /** SQL for what a customer pays for one piece of a variant: selling price (a sale price only counts above zero) + the Taksh charge. */
-    private function payablePriceSql(): string
+    public static function payablePriceSql(): string
     {
         $selling = '(CASE WHEN product_variants.sale_price IS NOT NULL AND product_variants.sale_price > 0 '
             .'THEN product_variants.sale_price ELSE product_variants.price END)';

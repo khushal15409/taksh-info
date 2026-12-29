@@ -44,6 +44,8 @@ class FakeCourierDb
 
     public mixed $serviceCharge = 20;
 
+    public bool $disabled = false;
+
     public int $seq = 0;
 
     public function booking(array $attrs = []): CourierBooking
@@ -106,6 +108,11 @@ class FakeCourierBookingRepository implements CourierBookingRepositoryInterface
     public function courierServiceCharge(): mixed
     {
         return $this->db->serviceCharge;
+    }
+
+    public function courierDisabled(): bool
+    {
+        return $this->db->disabled;
     }
 
     public function createBooking(array $attributes): CourierBooking

@@ -7,9 +7,9 @@
             </a>
             <p class="text-gray-400 max-w-xs leading-relaxed">India's premier festive e-commerce platform offering groceries, instant delivery & verified local services.</p>
             <div class="space-y-1.5 text-gray-400">
-                <p class="flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-brand-500"></i>{{ config('taksh.support_phone') }}</p>
-                <p class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-brand-500"></i>{{ config('taksh.support_email') }}</p>
-                <p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-500"></i>{{ config('taksh.support_address') }}</p>
+                <p class="flex items-center gap-2"><i data-lucide="phone" class="w-3.5 h-3.5 text-brand-500"></i>{{ \App\Helpers\AppContact::get('phone') }}</p>
+                <p class="flex items-center gap-2"><i data-lucide="mail" class="w-3.5 h-3.5 text-brand-500"></i>{{ \App\Helpers\AppContact::get('email') }}</p>
+                <p class="flex items-center gap-2"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-500"></i>{{ \App\Helpers\AppContact::get('address') }}</p>
             </div>
         </div>
         <div>

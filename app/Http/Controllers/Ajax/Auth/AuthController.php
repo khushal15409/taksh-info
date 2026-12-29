@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\SendOtpRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
 use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\Services\Account\ReferralCodeService;
 use App\Services\AuthService;
 use App\Traits\ApiResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +18,11 @@ class AuthController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(private readonly AuthService $auth, private readonly \App\Services\GuestCartSession $guestCart) {}
+    public function __construct(
+        private readonly AuthService $auth,
+        private readonly \App\Services\GuestCartSession $guestCart,
+        private readonly ReferralCodeService $referralCodes,
+    ) {}
 
     /** POST /auth/send-otp */
     public function sendOtp(SendOtpRequest $request): JsonResponse
@@ -41,11 +47,27 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $referral = $this->applyReferral($user, trim((string) $request->validated('referral_code')), $request->ip());
 
         return $this->success([
             'user' => UserResource::make($user)->resolve(),
             'csrf_token' => csrf_token(),
-        ], 'api.otp_verified');
+        ] + ($referral ? ['referral' => $referral] : []), 'api.otp_verified');
+    }
+
+    /** The friend's code typed at login (null: none typed). Never breaks the login. */
+    private function applyReferral(User $user, string $code, ?string $ip): ?array
+    {
+        if ($code === '') {
+            return null;
+        }
+        try {
+            return $this->referralCodes->apply($user, $code, $ip, (bool) $user->wasRecentlyCreated);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ['ok' => false, 'status' => null, 'message' => 'The referral code could not be applied right now.'];
+        }
     }
 
     /** POST /auth/logout */

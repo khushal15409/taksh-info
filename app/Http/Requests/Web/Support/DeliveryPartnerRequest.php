@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Web\Support;
 
-use App\Support\SupportForms;
+use App\Models\DeliveryBoyJoinRequest;
 use Illuminate\Validation\Rule;
 
 class DeliveryPartnerRequest extends SupportFormRequest
@@ -18,9 +18,9 @@ class DeliveryPartnerRequest extends SupportFormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'], 'phone' => $this->phoneRules(), 'city' => ['required', 'string', 'max:100'],
-            'pincode' => ['required', 'digits:6'], 'vehicle' => ['required', Rule::in(SupportForms::VEHICLES)], 'licence' => ['required', 'string', 'max:50'],
-            'shift' => ['required', Rule::in(SupportForms::SHIFTS)], 'agree' => ['accepted'],
+            'name' => ['required', 'string', 'max:255'], 'phone' => $this->phoneRules(), 'email' => ['nullable', 'email', 'max:255'],
+            'city' => ['nullable', 'string', 'max:100'], 'pincode' => ['nullable', 'digits:6'], 'address' => ['nullable', 'string', 'max:500'],
+            'vehicle_type' => ['nullable', Rule::in(array_keys(DeliveryBoyJoinRequest::VEHICLE_TYPES))], 'description' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

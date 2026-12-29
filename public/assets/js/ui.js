@@ -241,10 +241,15 @@ function openPincodeForm() {
             <button class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-2xl">Update Location</button></form>`
     });
     qs("#loc-detect", m).addEventListener("click", ev => detectLocation(m, ev.currentTarget));
-    qs("#loc-form", m).addEventListener("submit", e => {
+    let warned = null;   // a pincode Taksh is not open at yet is said once; pressing again browses there anyway
+    qs("#loc-form", m).addEventListener("submit", async e => {
         e.preventDefault();
         const f = new FormData(e.target);
         if (!/^\d{6}$/.test(f.get("pincode"))) return toast("Enter a valid 6-digit pincode", "error");
+        if (warned !== f.get("pincode")) {
+            const at = await Api.goLivePincode(f.get("pincode")).catch(() => null);
+            if (at && !at.standard.available && !at.quick.available) { warned = f.get("pincode"); return toast(at.standard.message, "error"); }
+        }
         Prefs.state.pincode = f.get("pincode");
         Prefs.state.city = f.get("city").trim() || Prefs.state.city;
         Prefs.save();
@@ -360,6 +365,38 @@ ready(() => {
         rec.onerror = () => toast("Could not hear you - please type your search", "error");
         rec.onend = () => btn.classList.remove("animate-pulse");
         try { rec.start(); } catch (e) { btn.classList.remove("animate-pulse"); }
+    });
+});
+
+/* The search pill's camera (as in the app): a photo of a product is turned into words on the server and those are searched. */
+ready(() => {
+    const btn = qs("[data-photo-search]"), file = qs("#photo-search-file"), input = qs("#search-input"), form = qs("#search-form");
+    if (!btn || !file || !input || !form) return;
+
+    // sent small (at most 1024px, JPEG): quicker on a phone's network, and enough to recognise a product
+    async function shrink(photo) {
+        const img = await createImageBitmap(photo), scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .85));
+    }
+
+    btn.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+        const photo = file.files[0];
+        file.value = "";
+        if (!photo) return;
+        btn.disabled = true; btn.classList.add("animate-pulse");
+        toast("Looking at your photo…");
+        try {
+            const found = await Api.imageSearch(await shrink(photo));
+            if (!found.keyword) return toast("We could not find a product in this photo. Try a clearer photo of the product.", "error");
+            input.value = found.keyword;
+            form.requestSubmit();
+        } catch (err) {
+            toast(err.status ? err.message : "We could not read this photo. Please try again or type to search.", "error");
+        } finally { btn.disabled = false; btn.classList.remove("animate-pulse"); }
     });
 });
 

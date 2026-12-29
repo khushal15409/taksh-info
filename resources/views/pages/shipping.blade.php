@@ -16,6 +16,6 @@
                 <p class="text-sm text-gray-600 leading-relaxed">Once your order is shipped you can follow it from the Track Order page or from Your Orders in your account.</p></section>
             <section class="space-y-2"><h2 class="font-extrabold text-gray-900 text-base">Delays &amp; Failed Deliveries</h2>
                 <p class="text-sm text-gray-600 leading-relaxed">Delivery may be delayed by weather, strikes or incorrect address details. If delivery fails, our partner will try again; undelivered orders are returned and refunded as per our Refund Policy.</p></section>
-            <p class="text-sm text-gray-600 leading-relaxed">Questions? Write to {{ config('taksh.support_email') }} or call {{ config('taksh.support_phone') }}.</p>
+            <p class="text-sm text-gray-600 leading-relaxed">Questions? Write to {{ \App\Helpers\AppContact::get('email') }} or call {{ \App\Helpers\AppContact::get('phone') }}.</p>
         </article>
 @endsection

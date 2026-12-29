@@ -30,7 +30,7 @@
                 <div class="flex flex-wrap items-center gap-2.5 mt-4 text-xs sm:text-sm">
                     @if ($rating['total'])<span class="inline-flex items-center gap-2 rounded-xl bg-black/25 ring-1 ring-white/15 backdrop-blur px-3.5 py-2"><i data-lucide="star" class="w-4 h-4 text-amber-400 fill-current"></i><b>{{ number_format($rating['average'], 1) }}</b><span class="text-white/80">({{ number_format($rating['total']) }} Reviews)</span></span>@endif
                     <span class="inline-flex items-center gap-2 rounded-xl bg-black/25 ring-1 ring-white/15 backdrop-blur px-3.5 py-2"><i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400"></i><b>{{ number_format($total) }}</b>{{ $total === 1 ? 'Product' : 'Products' }}</span>
-                    @if ($shop['location'])<span class="inline-flex items-center gap-2 rounded-xl bg-black/25 ring-1 ring-white/15 backdrop-blur px-3.5 py-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0"></i><span>{{ $shop['location'] }}</span></span>@endif
+                    @if ($shop['location'])<span class="inline-flex items-center gap-2 rounded-xl bg-black/25 ring-1 ring-white/15 backdrop-blur px-3.5 py-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0"></i><span class="line-clamp-2">@if ($shop['distance_km'] !== null){{ $shop['distance_km'] }} km{{ $shop['location'] ? ' · ' : '' }}@endif{{ $shop['location'] }}</span></span>@endif
                 </div>
                 <div class="flex flex-wrap items-center gap-3 mt-4">
                     <button type="button" id="shop-share" data-url="{{ $shareUrl }}" data-title="{{ $shop['name'] }}" class="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-orange-50 text-gray-900 font-bold text-sm px-5 py-3 shadow-lg transition active:scale-95"><i data-lucide="share-2" class="w-4 h-4 text-brand-500"></i><span data-label>Share</span></button>
@@ -38,6 +38,9 @@
             </div>
         </div>
     </section>
+
+    @if ($blocked)<x-go-live-notice :problem="$blocked" class="mb-4" />@endif
+    @if (! $shop['is_open'])<p class="mb-4 rounded-2xl bg-red-50 border border-red-100 px-4 py-3 text-sm font-semibold text-red-700">This shop is closed right now. You can still look around.</p>@endif
 
     {{-- Trust strip --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 bg-white border border-orange-100 rounded-3xl shadow-sm mb-4 lg:divide-x divide-orange-100">
@@ -135,8 +138,13 @@
             </div>
         </section>
     </div>
+
+    <section aria-labelledby="shop-about" class="mt-8 bg-white rounded-3xl border border-line shadow-sm p-5 sm:p-6">
+        <h2 id="shop-about" class="font-extrabold text-lg text-gray-900 mb-4">About this shop</h2>
+        <dl class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4 text-sm">@foreach ($about as $label => $value)<div class="min-w-0"><dt class="text-xs font-bold text-gray-500">{{ $label }}</dt><dd class="font-semibold text-gray-900 break-words mt-0.5">{{ $value }}</dd></div>@endforeach</dl>
+    </section>
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('assets/js/modules/shops.js') }}"></script>
+    <script src="{{ \App\Helpers\Asset::v('assets/js/modules/shops.js') }}"></script>
 @endpush

@@ -41,6 +41,10 @@
                 <i data-lucide="search" class="w-5 h-5 text-ink-muted ml-4 mr-2 shrink-0"></i>
                 <input id="search-input" name="q" type="search" value="{{ request()->routeIs('listing') ? request()->query('q') : '' }}" placeholder="Search for products, services and more..." class="w-full py-2.5 text-sm bg-transparent focus:outline-none text-[#121212] placeholder-ink-muted font-semibold">
                 <button type="button" data-voice-search hidden class="shrink-0 w-10 h-10 mr-1 rounded-full flex items-center justify-center text-brand-500 hover:bg-brand-50" aria-label="Search by voice"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                @if (\App\Services\ImageSearch\ImageProductRecognizer::configured())
+                    <button type="button" data-photo-search class="shrink-0 w-10 h-10 mr-1 rounded-full flex items-center justify-center text-brand-500 hover:bg-brand-50 disabled:opacity-60" aria-label="Search by photo"><i data-lucide="camera" class="w-5 h-5"></i></button>
+                    <input type="file" id="photo-search-file" accept="image/*" hidden>
+                @endif
                 <button type="submit" class="hidden sm:flex shrink-0 h-9 mr-1.5 px-5 rounded-full btn-saffron font-extrabold text-sm items-center">Search</button>
             </div>
             <div id="search-popup" class="hidden absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 p-2 max-h-96 overflow-y-auto"></div>

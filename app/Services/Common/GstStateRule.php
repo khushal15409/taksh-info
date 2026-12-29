@@ -3,6 +3,7 @@
 namespace App\Services\Common;
 
 use App\Helpers\QuickDelivery;
+use App\Models\Vendor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -90,6 +91,24 @@ class GstStateRule
     public static function allows(bool $registered, ?string $vendorState, ?string $customerState): bool
     {
         return $registered || $customerState === null || $vendorState === null || $vendorState === $customerState;
+    }
+
+    /** May this seller's Standard products be sold to a customer in $customerState? */
+    public static function canSellTo(Vendor $vendor, ?string $customerState): bool
+    {
+        if ($customerState === null || self::isRegistered($vendor->gst_number)) {
+            return true;
+        }
+
+        return self::allows(false, self::vendorState($vendor), $customerState);
+    }
+
+    /** The seller's own state, else the state of the shop's pincode; null when unknown. */
+    public static function vendorState(Vendor $vendor): ?string
+    {
+        $name = $vendor->state_id ? DB::table('states')->where('id', $vendor->state_id)->value('name') : null;
+
+        return self::normalizeState($name) ?? self::stateOfPincode($vendor->shop_pincode);
     }
 
     /**

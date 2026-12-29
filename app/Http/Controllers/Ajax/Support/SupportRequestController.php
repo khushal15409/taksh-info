@@ -24,10 +24,10 @@ class SupportRequestController extends Controller
         return $this->success($this->requests->requestCallback($request->user()), 'api.callback_request_created');
     }
 
-    /** POST /delivery-boy/join-request - public */
+    /** POST /delivery-boy/join-request - public, a logged-in customer is attached */
     public function join(JoinRequestRequest $request): JsonResponse
     {
-        return $this->success($this->requests->joinAsDeliveryPartner($request->validated()), 'api.delivery_boy_join_request_created');
+        return $this->success(...$this->requests->joinAsDeliveryPartner($request->user(), $request->validated()));
     }
 
     /** POST /vendor-request - public, a logged-in customer is attached */

@@ -6,8 +6,10 @@ use App\Exceptions\AddressProblemException;
 use App\Http\Controllers\Web\WebController;
 use App\Http\Requests\Web\Account\UpdateProfilePageRequest;
 use App\Http\Requests\Web\Orders\OrderFilters;
+use App\Models\AppReview;
 use App\Services\Account\AccountDeletionService;
 use App\Services\Account\MyCouponService;
+use App\Services\Account\ReferralCodeService;
 use App\Services\Account\ReferralService;
 use App\Services\AddressService;
 use App\Services\Orders\OrderPageService;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\Auth;
  */
 class ProfilePageController extends WebController
 {
-    public const TABS = ['profile', 'addresses', 'orders', 'returns', 'coupons', 'refer', 'delete'];
+    public const TABS = ['profile', 'addresses', 'orders', 'returns', 'coupons', 'refer', 'rate', 'delete'];
 
     public function __construct(
         private readonly ProfileService $profile,
@@ -33,6 +35,7 @@ class ProfilePageController extends WebController
         private readonly ReturnService $returns,
         private readonly MyCouponService $coupons,
         private readonly ReferralService $referrals,
+        private readonly ReferralCodeService $referralCodes,
         private readonly AccountDeletionService $deletion,
     ) {}
 
@@ -51,7 +54,8 @@ class ProfilePageController extends WebController
             'orders' => $user && $tab === 'orders' ? $this->orders->list($user, $filters->toService())->withPath(route('profile'))->appends(\App\Support\FilterToken::pageQuery('orders', $request, ['tab' => 'orders'])) : null,
             'returns' => $user && $tab === 'returns' ? $this->returnsPage($user, $request) : null,
             'myCoupons' => $user && $tab === 'coupons' ? $this->safely(fn () => $this->coupons->forUser($user), ['coupons' => [], 'active_count' => 0]) : null,
-            'referral' => $user && $tab === 'refer' ? $this->safely(fn () => $this->referrals->show($user), ['enabled' => false]) : null,
+            'referral' => $user && $tab === 'refer' ? $this->safely(fn () => $this->referrals->show($user) + ['can_apply_code' => $this->referralCodes->canApply($user)], ['enabled' => false]) : null,
+            'appReview' => $user && $tab === 'rate' ? AppReview::where('user_id', $user->id)->first() : null,
             'deleteBlocker' => $user && $tab === 'delete' ? $this->deleteBlocker($user) : null,
         ]);
     }

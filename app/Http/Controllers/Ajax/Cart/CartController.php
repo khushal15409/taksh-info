@@ -24,6 +24,7 @@ class CartController extends Controller
         private readonly CartService $cart,
         private readonly GuestCartSession $guest,
         private readonly \App\Services\Quick\QuickLocation $location,
+        private readonly \App\Services\GoLiveService $goLive,
     ) {}
 
     /** POST /cart/add {product_variant_id, qty, delivery_type?} - a repeated add adds to the quantity */
@@ -31,9 +32,9 @@ class CartController extends Controller
     {
         $v = $request->validated();
 
-        $quick = \App\Support\DeliveryBucket::isQuick($request->deliveryType());
+        $needsPlace = \App\Support\DeliveryBucket::isQuick($request->deliveryType()) || $this->goLive->ready();
 
-        return $this->success($this->cart->add($this->owner($request), (int) $v['product_variant_id'], (int) $v['qty'], $request->deliveryType(), $quick ? $this->location->for($request) : null), 'api.item_added_to_cart');
+        return $this->success($this->cart->add($this->owner($request), (int) $v['product_variant_id'], (int) $v['qty'], $request->deliveryType(), $needsPlace ? $this->location->for($request) : null), 'api.item_added_to_cart');
     }
 
     /** GET /cart/cart?delivery_type=normal|30_min */

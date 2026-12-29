@@ -23,16 +23,16 @@ class SupportPagesTest extends CatalogTestCase
 
     private function delivery(array $extra = [])
     {
-        return $this->post('/support/delivery-partner', $extra + ['name' => 'Ravi Patel', 'phone' => '+91 91234 56780', 'city' => 'Ahmedabad', 'pincode' => '380001', 'vehicle' => 'Motorbike', 'licence' => 'GJ01 2020 123456', 'shift' => 'Full time', 'agree' => '1']);
+        return $this->post('/support/delivery-partner', $extra + ['name' => 'Ravi Patel', 'phone' => '+91 91234 56780', 'city' => 'Ahmedabad', 'pincode' => '380001', 'vehicle_type' => 'motorcycle', 'description' => 'Evenings only']);
     }
 
     // ------------------------------------------------------------------ the pages
 
     public function test_each_form_page_shows_its_wording_and_fields(): void
     {
-        $this->get('/join/delivery-partner')->assertOk()->assertSee('Join as Delivery Partner')->assertSee('Weekly payouts')->assertSee('Driving licence number')->assertSee('Motorbike')
-            ->assertSee('action="'.route('support.delivery.store').'"', false)->assertSee('name="agree"', false)->assertDontSee('id="form-root"', false);
-        $this->get('/join/vendor')->assertOk()->assertSee('Become a Vendor')->assertSee('What will you sell?')->assertSee('Register as Vendor')->assertSee('Groceries');
+        $this->get('/join/delivery-partner')->assertOk()->assertSee('Join as Delivery Partner')->assertSee('Weekly payouts')->assertSee('Motorcycle')->assertSee('No vehicle')
+            ->assertSee('action="'.route('support.delivery.store').'"', false)->assertDontSee('id="form-root"', false);
+        $this->get('/join/vendor')->assertOk()->assertSee('Become a Vendor')->assertSee('Main category')->assertSee('Register as Vendor')->assertSee('Groceries');
         $this->get('/development-request')->assertOk()->assertSee('Development Request')->assertSee('Create Website')->assertSee('Above ₹5,00,000')->assertSee('Send Request');
     }
 
@@ -60,18 +60,28 @@ class SupportPagesTest extends CatalogTestCase
         $this->delivery()->assertRedirect('/join/delivery-partner');
 
         $row = $this->repo->joins[0];
-        $this->assertSame(['Ravi Patel', '9123456780', 'Ahmedabad', '380001', 'open'], [$row->name, $row->mobile, $row->address, $row->pincode, $row->status]);
-        $this->assertSame('Vehicle: Motorbike. Licence: GJ01 2020 123456. Availability: Full time.', $row->description);
+        $this->assertSame(['Ravi Patel', '9123456780', 'Ahmedabad', '380001', 'open'], [$row->name, $row->mobile, $row->city, $row->pincode, $row->status]);
+        $this->assertSame(['motorcycle', 'Evenings only', null], [$row->vehicle_type, $row->description, $row->user_id]);
 
-        $this->get('/join/delivery-partner')->assertSee('Thank you!')->assertSee('Application received!')->assertSee('Reference ID:')->assertSee('#1')->assertDontSee('name="agree"', false);
-        $this->get('/join/delivery-partner')->assertDontSee('Thank you!')->assertSee('name="agree"', false);   // shown once
+        $this->get('/join/delivery-partner')->assertSee('Thank you!')->assertSee('Your request has been received.')->assertSee('Reference ID:')->assertSee('#1')->assertDontSee('name="vehicle_type"', false);
+        $this->get('/join/delivery-partner')->assertDontSee('Thank you!')->assertSee('name="vehicle_type"', false);   // shown once
+    }
+
+    public function test_applying_again_updates_the_waiting_application(): void
+    {
+        $this->delivery();
+        $this->delivery(['city' => '', 'vehicle_type' => 'scooter'])->assertRedirect();
+
+        $this->assertCount(1, $this->repo->joins);
+        $this->assertSame(['Ahmedabad', 'scooter'], [$this->repo->joins[0]->city, $this->repo->joins[0]->vehicle_type]);
+        $this->get('/join/delivery-partner')->assertSee('We have already received your request.');
     }
 
     public function test_a_bad_delivery_form_shows_the_errors_under_the_fields_and_keeps_what_was_typed(): void
     {
-        $this->from('/join/delivery-partner')->delivery(['phone' => '12345', 'pincode' => '12', 'name' => '', 'agree' => null, 'vehicle' => 'Rocket'])->assertRedirect('/join/delivery-partner');
+        $this->from('/join/delivery-partner')->delivery(['phone' => '12345', 'pincode' => '12', 'name' => '', 'vehicle_type' => 'Rocket'])->assertRedirect('/join/delivery-partner');
 
-        $this->get('/join/delivery-partner')->assertSee('Enter a valid mobile number')->assertSee('Enter a valid 6-digit pincode')->assertSee('This field is required')->assertSee('Please tick the box to continue')
+        $this->get('/join/delivery-partner')->assertSee('Enter a valid mobile number')->assertSee('Enter a valid 6-digit pincode')->assertSee('This field is required')
             ->assertSee('value="12345"', false)->assertSee('border-red-400', false);
         $this->assertSame([], $this->repo->joins);
     }
@@ -80,30 +90,29 @@ class SupportPagesTest extends CatalogTestCase
 
     private function vendor(array $extra = [])
     {
-        return $this->post('/support/vendor', $extra + ['business' => 'Asha Stores', 'owner' => 'Asha Shah', 'phone' => '9123456780', 'email' => 'a@x.in', 'business_type' => 'product_vendor', 'category' => 'Groceries', 'gstin' => '24abcde1234f1z5', 'city' => 'Surat', 'pincode' => '395001', 'about' => 'Sarees and dress material', 'agree' => '1']);
+        return $this->post('/support/vendor', $extra + ['name' => 'Asha Shah', 'phone' => '9123456780', 'email' => 'a@x.in', 'business_name' => 'Asha Stores', 'business_category' => 'Groceries', 'city' => 'Surat', 'pincode' => '395001', 'description' => 'Sarees and dress material']);
     }
 
     public function test_a_vendor_request_is_saved_with_the_business_details(): void
     {
         $this->vendor()->assertRedirect('/join/vendor');
 
-        $row = $this->repo->vendors[0];
-        $this->assertSame(['Asha Shah', '9123456780', 'a@x.in', 'product_vendor', null], [$row->name, $row->mobile, $row->email, $row->business_type, $row->user_id]);
-        $this->assertSame('Business: Asha Stores. Category: Groceries. GSTIN: 24ABCDE1234F1Z5. Location: Surat 395001. About: Sarees and dress material', $row->description);   // the GSTIN is stored upper-case
-        $this->get('/join/vendor')->assertSee('Vendor request submitted!');
+        $row = $this->repo->vendorJoins[0];
+        $this->assertSame(['Asha Shah', '9123456780', 'a@x.in', 'Asha Stores', 'Groceries', 'Surat', '395001', null], [$row->name, $row->mobile, $row->email, $row->business_name, $row->business_category, $row->city, $row->pincode, $row->user_id]);
+        $this->assertSame(['Sarees and dress material', 'open'], [$row->description, $row->status]);
+        $this->get('/join/vendor')->assertSee('Your vendor request has been received.');
     }
 
     public function test_the_vendor_form_rules(): void
     {
-        $this->vendor(['gstin' => '123'])->assertRedirect();
-        $this->get('/join/vendor')->assertSee('Enter a valid 15-character GSTIN or leave blank');
+        $this->vendor(['business_name' => ''])->assertRedirect();
+        $this->get('/join/vendor')->assertSee('This field is required');
         $this->vendor(['email' => 'nope'])->assertRedirect();
         $this->get('/join/vendor')->assertSee('Enter a valid email');
-        $this->vendor(['business_type' => 'drone'])->assertRedirect();
-        $this->assertSame([], $this->repo->vendors);
+        $this->assertSame([], $this->repo->vendorJoins);
 
-        $this->vendor(['gstin' => '', 'about' => ''])->assertRedirect();               // both are optional
-        $this->assertCount(1, $this->repo->vendors);
+        $this->vendor(['email' => '', 'pincode' => '', 'description' => ''])->assertRedirect();               // optional
+        $this->assertCount(1, $this->repo->vendorJoins);
     }
 
     public function test_a_logged_in_vendor_is_attached_to_their_account(): void
@@ -112,7 +121,7 @@ class SupportPagesTest extends CatalogTestCase
         $me->name = 'Asha Shah';
 
         $this->actingAs($me)->vendor()->assertRedirect();
-        $this->assertSame(5, $this->repo->vendors[0]->user_id);
+        $this->assertSame(5, $this->repo->vendorJoins[0]->user_id);
     }
 
     // ------------------------------------------------------------------ development request

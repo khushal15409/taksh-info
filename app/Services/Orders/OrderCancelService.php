@@ -6,11 +6,12 @@ use App\Exceptions\CartProblemException;
 use App\Models\User;
 use App\Repositories\Contracts\OrderRepositoryInterface;
 use App\Services\Logistics\ShipmentStatusSync;
+use App\Services\OfferService;
 use App\Services\OrderStockService;
 
 /**
  * Cancel an order as taksh-admin's OrderController::cancel does: the order is locked first, only a pending or confirmed order
- * can be cancelled, the stock goes back (a reservation if never paid, sold stock if paid), the coupon is released and a paid
+ * can be cancelled, the stock goes back (a reservation if never paid, sold stock if paid), the coupon and offers are released and a paid
  * payment is refunded through the gateway (when RAZORPAY_REFUND_ON_CANCEL is on) or flagged for a manual refund.
  */
 class OrderCancelService
@@ -21,6 +22,7 @@ class OrderCancelService
         private readonly OrderRefundService $refunds,
         private readonly OrderNotifier $notifier,
         private readonly ShipmentStatusSync $shipments,
+        private readonly OfferService $offers,
     ) {}
 
     /** @return array{order_id: int, order_number: string, order_status: string, refund_status: string} */
@@ -42,6 +44,7 @@ class OrderCancelService
             $this->stock->release($order);
             $this->orders->setStatus($order, 'cancelled');
             $this->orders->releaseCoupon($order->id);
+            $this->offers->releaseForOrder($order->id);
 
             // a paid payment is NOT marked refunded here: nothing has been refunded yet
             $refundable = $this->orders->refundablePayment($order);

@@ -4,6 +4,7 @@ namespace App\Services\Orders;
 
 use App\Helpers\AppMail;
 use App\Models\Order;
+use App\Services\Marketing\MetaPurchase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -23,6 +24,8 @@ class LogOrderNotifier implements OrderNotifier
             Log::info('Order placed from the website', ['order_ids' => $orders->pluck('id')->all()]);
 
             $orders->each(fn (Order $order) => AppMail::orderPlaced($order->id));
+            ShopOrderWhatsApp::later($orders);
+            MetaPurchase::later($orders, cashOnly: true);   // online orders count when they are paid
 
             // the same words as the app's push: one message for a whole checkout
             $first = $orders->first();
@@ -37,6 +40,7 @@ class LogOrderNotifier implements OrderNotifier
         $this->forgetCounts();
         Log::info('Order payment confirmed from the website', ['order_id' => $order->id]);
         AppMail::orderPaid($order->id);
+        MetaPurchase::later([$order]);
         OrderInbox::add((int) $order->user_id, 'Payment received', "We received your payment for order {$order->order_number}.");
     }
 

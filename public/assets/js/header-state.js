@@ -27,14 +27,15 @@ const Cart = (() => {
         e.preventDefault();
         b.disabled = true;
         try { await add(Number(b.dataset.add), 1, b.dataset.delivery || "normal"); toast("🛒 Added to cart"); }
-        catch (err) { toast(err.message, "error"); }
+        catch (err) { GoLive.failed(err); }
         b.disabled = false;
     });
 
     // "Buy Now": straight to a checkout of THIS product only - the cart is not touched and its items are not part of the order
-    function buyNow(variantId, qty) {
+    async function buyNow(variantId, qty) {
+        const at = await Api.goLiveVariant(variantId);
+        if (!at.available) throw Object.assign(new Error(at.message), { data: { code: "go_live", go_live: at } });
         location.href = url("checkout", { buy: variantId, qty });
-        return Promise.resolve();
     }
 
     return { count, totals, seed, add, buyNow };

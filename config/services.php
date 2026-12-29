@@ -51,6 +51,37 @@ return [
         'timeout' => (int) env('NOMINATIM_TIMEOUT', 8),
     ],
 
+    // Google Places for the address search, India only. No key: the search above is used.
+    'google_places' => [
+        'key' => env('GOOGLE_PLACES_API_KEY'),
+        'base_url' => env('GOOGLE_PLACES_BASE_URL', 'https://maps.googleapis.com/maps/api/place'),
+        'timeout' => (int) env('GOOGLE_PLACES_TIMEOUT', 8),
+    ],
+
+    // Search by photo. No key: the camera button is not shown.
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'vision_model' => env('OPENAI_VISION_MODEL') ?: env('OPENAI_HSN_MODEL') ?: 'gpt-5.4-nano',
+    ],
+
+    // The new order WhatsApp to the shop (apitxt, the same approved templates as taksh-admin). Sent only when APITXT_PROJECT_REF_ID is set.
+    'whatsapp' => [
+        'endpoint' => env('APITXT_ENDPOINT', 'https://apitxt.com/api/sendWA'),
+        'project_ref_id' => env('APITXT_PROJECT_REF_ID'),
+        'template' => env('APITXT_TEMPLATE_NAME', 'vendor_order_receive_notification'),
+        'fallback_template' => env('APITXT_FALLBACK_TEMPLATE_NAME', 'order_notification'),
+        'copy_numbers' => array_filter(array_map('trim', explode(',', (string) env('WHATSAPP_ORDER_COPY_NUMBERS', '')))),
+    ],
+
+    // Meta Conversions API: used for what the admin has not filled in on Settings > Meta SDK (the saved token can only be read here when
+    // this site has taksh-admin's APP_KEY).
+    'meta' => [
+        'capi_enabled' => env('META_CAPI_ENABLED'),
+        'dataset_id' => env('META_DATASET_ID'),
+        'capi_token' => env('META_CAPI_TOKEN'),
+        'test_event_code' => env('META_TEST_EVENT_CODE'),
+    ],
+
     // Razorpay (same keys as taksh-admin). There is no mock mode on the website: a signature is always really verified.
     'razorpay' => [
         'key_id' => env('RAZORPAY_KEY_ID'),

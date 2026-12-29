@@ -10,6 +10,7 @@ use App\Http\Requests\Web\Checkout\PlaceOrderPageRequest;
 use App\Services\AddressService;
 use App\Services\CartService;
 use App\Services\DeliveryBillService;
+use App\Services\GoLiveService;
 use App\Services\Orders\CheckoutIdempotency;
 use App\Services\Orders\OrderPlacementService;
 use App\Support\PaymentOptions;
@@ -37,6 +38,7 @@ class CheckoutPageController extends WebController
         private readonly CheckoutIdempotency $idempotency,
         private readonly \App\Services\Quick\QuickServiceability $quick,
         private readonly DeliveryBillService $delivery,
+        private readonly GoLiveService $goLive,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -74,7 +76,15 @@ class CheckoutPageController extends WebController
                 $serviceable[$a['id']] = $this->quick->servesAll($vendorIds, $a['latitude'] ?? null, $a['longitude'] ?? null, $a['pincode'] ?? null);
             }
         }
-        $usable = fn ($a) => ! $quick || ($serviceable[$a['id']] ?? false);
+        // an address where something in this cart is not sold cannot be picked either, and says why
+        $blocked = [];
+        foreach ($all as $a) {
+            $problems = $this->goLive->billProblems($cart, ['pincode' => $a['pincode'] ?? null, 'latitude' => $a['latitude'] ?? null, 'longitude' => $a['longitude'] ?? null]);
+            if ($problems) {
+                $blocked[$a['id']] = reset($problems)['message'];
+            }
+        }
+        $usable = fn ($a) => ! isset($blocked[$a['id']]) && (! $quick || ($serviceable[$a['id']] ?? false));
         $first = collect([$book['default_address'], ...$all])->filter()->first($usable);
         // after adding / editing an address the page returns with ?address= (after a refusal, with the last answers) so the customer keeps the one they were on
         $askedId = (int) old('address_id', $request->query('address'));
@@ -88,6 +98,7 @@ class CheckoutPageController extends WebController
             'buy' => $buy,
             'quick' => $quick,
             'serviceable' => $serviceable,
+            'blocked' => $blocked,
             'cart' => $this->delivery->forAddress($cart, $user->id, $first['id'] ?? null, $quick),
             'addresses' => $all,
             'selectedAddress' => $first['id'] ?? null,

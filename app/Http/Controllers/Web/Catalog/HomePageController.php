@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\Web\Catalog;
 
+use App\Helpers\FestivalLook;
 use App\Http\Controllers\Web\WebController;
+use App\Models\User;
 use App\Services\Common\CommonCatalogService;
 use App\Services\DashboardService;
+use App\Services\OfferService;
 use App\Services\Quick\QuickLocation;
 use App\Services\Marketplace\ServiceBookingQueryService;
 use App\Services\RecentViewService;
-use App\Services\ShopService;
 use App\Support\Presenters\HomeLayout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -26,9 +28,9 @@ class HomePageController extends WebController
         private readonly DashboardService $dashboard,
         private readonly RecentViewService $recent,
         private readonly ServiceBookingQueryService $services,
-        private readonly ShopService $shops,
         private readonly CommonCatalogService $common,
         private readonly QuickLocation $location,
+        private readonly OfferService $offers,
     ) {}
 
     public function show(Request $request): View
@@ -40,8 +42,21 @@ class HomePageController extends WebController
             'home' => $home,
             'recent' => $user ? $this->recent->forUser($user->id, 'standard_delivery') : [],
             'services' => $this->serviceStrip(),
-            'shops' => $this->shops->featured(6),
+            'festival' => FestivalLook::current(),
+            'offerPopups' => $this->offerPopups($user),
         ]);
+    }
+
+    /** The admin's popup offers this visitor may still use. An extra, like the strip below. */
+    private function offerPopups(?User $user): array
+    {
+        try {
+            return $this->offers->popupsFor($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [];
+        }
     }
 
     /** The first services for the home strip. The strip is an extra: if it cannot be read the rest of the home still shows. */
