@@ -227,6 +227,7 @@ class AppMail
                 'amount' => self::money($request->amount),
                 'account' => $account,
                 'transaction_id' => $payout?->transaction_id ?: 'not available yet',
+                'payment_details' => self::paymentTable($payout),
                 'rejection_reason' => $request->rejection_reason ?: 'not given',
             ]);
         });
@@ -299,20 +300,45 @@ class AppMail
     /** The {items} table: products, then fees and discount for a customer, then the total. */
     private static function itemsTable(Collection $items, object $order, bool $toShop, float $total): HtmlString
     {
-        $cell = 'padding:10px 0;border-bottom:1px solid #eceff4;font-size:14px;';
-        $row = fn (string $label, float $amount, string $style = '') => '<tr><td style="'.$cell.$style.'">'.$label.'</td><td align="right" style="'.$cell.$style.'white-space:nowrap;">'.self::money($amount).'</td></tr>';
-
-        $rows = $items->map(fn ($i) => $row(e($i->product_name ?: 'Item').' &times; '.(int) $i->qty,
+        $rows = $items->map(fn ($i) => self::tableRow(e($i->product_name ?: 'Item').' &times; '.(int) $i->qty,
             ($toShop ? $i->price : ($i->customer_price ?: $i->price)) * $i->qty))->implode('');
 
         if (! $toShop) {
             $fees = (float) $order->platform_fee + (float) $order->quick_delivery_fee;
-            $rows .= $fees > 0 ? $row('Fees', $fees) : '';
-            $rows .= $order->discount_total > 0 ? $row('Discount', -(float) $order->discount_total) : '';
+            $rows .= $fees > 0 ? self::tableRow('Fees', $fees) : '';
+            $rows .= $order->discount_total > 0 ? self::tableRow('Discount', -(float) $order->discount_total) : '';
         }
 
+        return self::table($rows, 'Total', $total);
+    }
+
+    /** The {payment_details} table: what was asked, what was held back and what reached the bank. Empty when all of it was sent. */
+    private static function paymentTable(?object $payout): HtmlString
+    {
+        $tds = (float) ($payout->tds_amount ?? 0);
+        $adjustment = (float) ($payout->adjustment ?? 0);
+        if ($tds == 0 && $adjustment == 0) {
+            return new HtmlString('');
+        }
+
+        $rows = self::tableRow('Amount asked', (float) $payout->requested_amount);
+        $rows .= $tds > 0 ? self::tableRow('TDS ('.(float) $payout->tds_percent.'%)', -$tds) : '';
+        $rows .= $adjustment != 0 ? self::tableRow(e($payout->adjustment_reason ?: 'Adjustment'), $adjustment) : '';
+
+        return self::table($rows, 'Amount sent to you', (float) $payout->paid_amount);
+    }
+
+    private static function table(string $rows, string $totalLabel, float $total): HtmlString
+    {
         return new HtmlString('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;">'
-            .$rows.$row('Total', $total, 'font-weight:700;border-bottom:0;').'</table>');
+            .$rows.self::tableRow($totalLabel, $total, 'font-weight:700;border-bottom:0;').'</table>');
+    }
+
+    private static function tableRow(string $label, float $amount, string $style = ''): string
+    {
+        $cell = 'padding:10px 0;border-bottom:1px solid #eceff4;font-size:14px;'.$style;
+
+        return '<tr><td style="'.$cell.'">'.$label.'</td><td align="right" style="'.$cell.'white-space:nowrap;">'.self::money($amount).'</td></tr>';
     }
 
     private static function money($amount): string
